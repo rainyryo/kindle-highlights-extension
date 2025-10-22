@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kindle Highlights</title>
+  <link rel="stylesheet" href="styles/newtab.css">
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="header-content">
+        <h1 class="logo">📚 Kindle Highlights</h1>
+        <p class="tagline">読書の記憶を呼び戻す</p>
+      </div>
+      <button class="settings-btn" id="settingsBtn" title="設定">⚙️</button>
+    </header>
+
+    <main class="main-content">
+      <div class="highlight-card" id="highlightCard">
+        <div class="card-loading">
+          <div class="spinner"></div>
+          <p>ハイライトを読み込み中...</p>
+        </div>
+      </div>
+
+      <div class="navigation">
+        <button class="nav-btn prev-btn" id="prevBtn" title="前へ">←</button>
+        <button class="nav-btn next-btn" id="nextBtn" title="次へ">→</button>
+      </div>
+
+      <div class="progress-indicator">
+        <span id="progressText">0 / 0</span>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <p>💡 毎日新しいハイライトで記憶をリフレッシュ</p>
+    </footer>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>設定</h2>
+        <button class="close-btn" id="closeModalBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="settings-section">
+          <h3>Kindleハイライトの同期</h3>
+          <p class="settings-description">Amazon Kindleのハイライトを取得して同期します。</p>
+          <button class="btn btn-primary" id="syncBtn">同期を開始</button>
+          <div id="syncStatus" class="sync-status"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3>データ管理</h3>
+          <p class="settings-description">ローカルに保存されたハイライトデータを管理します。</p>
+          <div class="data-stats" id="dataStats">
+            <p>本の数: <strong id="bookCount">0</strong></p>
+            <p>ハイライト数: <strong id="highlightCount">0</strong></p>
+          </div>
+          <button class="btn btn-secondary" id="exportBtn">データをエクスポート</button>
+          <button class="btn btn-danger" id="clearBtn">すべてのデータを削除</button>
+        </div>
+
+        <div class="settings-section">
+          <h3>表示設定</h3>
+          <label class="checkbox-label">
+            <input type="checkbox" id="showBookCover" checked>
+            書影を表示する
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" id="randomizeDaily" checked>
+            毎日ランダムに表示する
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="scripts/newtab.js"></script>
+</body>
+</html>
+
