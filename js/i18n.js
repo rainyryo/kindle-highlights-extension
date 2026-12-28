@@ -79,9 +79,11 @@ const LOCALES = {
         importSuccess: '件のハイライトをインポートしました',
 
         // 空の状態
-        emptyTitle: 'ハイライトがありません',
-        emptyDescription: '読書中に心に残った一節を追加しましょう。',
-        emptyButton: 'ハイライトを追加',
+        emptyTitle: 'ハイライトがまだありません',
+        emptyDescription: 'Amazonアカウントと同期するか、My Clippings.txtを読み込んで始めましょう。',
+        emptyButton: '手動で追加',
+        emptySync: 'Amazonと同期',
+        emptyImport: 'My Clippings.txtを読み込む',
 
         // カテゴリ
         categories: {
@@ -181,8 +183,10 @@ const LOCALES = {
 
         // Empty state
         emptyTitle: 'No highlights yet',
-        emptyDescription: 'Add memorable passages from your reading.',
-        emptyButton: 'Add Highlight',
+        emptyDescription: 'Sync with Amazon or import My Clippings.txt to get started.',
+        emptyButton: 'Add manually',
+        emptySync: 'Sync with Amazon',
+        emptyImport: 'Import My Clippings.txt',
 
         // Categories
         categories: {

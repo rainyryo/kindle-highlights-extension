@@ -406,11 +406,35 @@ body {
   line-height: 1.8;
   color: var(--color-text-primary);
   flex: 1;
-  margin-bottom: var(--space-lg);
+  margin-bottom: var(--space-sm);
   display: -webkit-box;
   -webkit-line-clamp: 5;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.highlight-text.expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+
+.expand-toggle {
+  align-self: flex-start;
+  margin: 0 0 var(--space-lg);
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.expand-toggle:hover {
+  color: var(--color-text-primary);
 }
 
 .highlight-meta {
@@ -508,10 +532,27 @@ body {
   margin-bottom: var(--space-xl);
 }
 
-.empty-state .btn-primary {
+.empty-state .btn-primary,
+.empty-state .btn-secondary {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-sm);
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-md);
+  justify-content: center;
+  margin-bottom: var(--space-md);
+}
+
+.empty-hint {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  max-width: 420px;
 }
 
 /* Footer */

@@ -2,6 +2,14 @@
 
 新規タブを開くたびに、読書で心に残ったハイライトを美しく表示するChrome拡張機能です。
 
+## v2.2.0 の改善
+
+- サンプルハイライトをストレージへ書き込まない（既存のデモデータは一回限りで自動削除）
+- 空状態から **Amazonと同期** / **My Clippings.txtを読み込む** を直接実行可能
+- Amazon Notebook 同期: 10冊制限の撤廃・書籍切替の待機改善・同期タブの確実なクローズ・失敗時は `lastSyncTime` を更新しない
+- My Clippings.txt: 日付パース修正、全角著者括弧、ブックマーク除外、重複排除
+- 長いハイライトの「もっと読む / 閉じる」
+
 ## 主な機能
 
 | 機能 | 説明 |
@@ -79,20 +87,28 @@ Google Books APIを使用して、書籍タイトルと著者名から自動的�
 ## ファイル構成
 
 ```
-kindle-highlights-newtab/
-├── manifest.json          # 拡張機能の設定
-├── newtab.html            # 新規タブページ
-├── popup.html             # ポップアップUI
-├── css/
-│   └── newtab.css         # スタイルシート
+highlight-zen/
+├── manifest.json
+├── newtab.html
+├── popup.html
+├── css/newtab.css
 ├── js/
-│   ├── newtab.js          # メインロジック
-│   └── popup.js           # ポップアップロジック
+│   ├── background.js
+│   ├── newtab.js
+│   ├── popup.js
+│   ├── i18n.js
+│   └── lib/               # 共有ヘルパー（Nodeテスト対応）
 ├── icons/
-│   ├── icon16.png
-│   ├── icon48.png
-│   └── icon128.png
+├── screenshots/           # ストア掲載用（拡張zipには含めない）
+├── scripts/package-extension.sh
+├── test/
 └── README.md
+```
+
+### テスト
+
+```bash
+npm test
 ```
 
 ## 技術仕様

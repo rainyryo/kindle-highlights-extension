@@ -1,149 +1,167 @@
 /**
  * Highlight Zen - Background Service Worker
- * v2.4 - Daily auto-sync feature added
+ * v2.2.0 - Reliable Amazon sync (full library, race-safe, tab cleanup)
  */
 
-// 定数
-const SYNC_ALARM_NAME = 'dailyKindleSync';
-const SYNC_INTERVAL_MINUTES = 60 * 24; // 24時間 = 1440分
+importScripts(
+  'lib/highlights.js',
+  'lib/sync-helpers.js'
+);
 
-// 拡張機能インストール時またはアップデート時にアラームを設定
+const SYNC_ALARM_NAME = 'dailyKindleSync';
+const SYNC_INTERVAL_MINUTES = 60 * 24; // 24 hours
+const NOTEBOOK_URL = 'https://read.amazon.co.jp/notebook';
+const NOTEBOOK_QUERY = '*://read.amazon.co.jp/notebook*';
+
 chrome.runtime.onInstalled.addListener(() => {
   setupDailySyncAlarm();
-  console.log('[Highlight Zen] 拡張機能がインストール/更新されました。毎日の自動同期を設定しました。');
+  console.log('[Highlight Zen] Installed/updated — daily auto-sync armed.');
 });
 
-// Service Worker起動時にもアラームを確認・設定
 chrome.runtime.onStartup.addListener(() => {
   setupDailySyncAlarm();
 });
 
-// アラームを設定する関数
 async function setupDailySyncAlarm() {
   const existingAlarm = await chrome.alarms.get(SYNC_ALARM_NAME);
   if (!existingAlarm) {
-    // 最初の実行は1分後、その後は24時間ごと
     chrome.alarms.create(SYNC_ALARM_NAME, {
       delayInMinutes: 1,
       periodInMinutes: SYNC_INTERVAL_MINUTES
     });
-    console.log('[Highlight Zen] 自動同期アラームを設定しました（24時間ごと）');
+    console.log('[Highlight Zen] Auto-sync alarm set (every 24h)');
   }
 }
 
-// アラーム発火時の処理
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name === SYNC_ALARM_NAME) {
-    console.log('[Highlight Zen] 自動同期アラームが発火しました');
+    console.log('[Highlight Zen] Auto-sync alarm fired');
     await performAutoSync();
   }
 });
 
-// 自動同期を実行する関数
 async function performAutoSync() {
   try {
-    // 最終同期時刻を確認
     const data = await chrome.storage.local.get(['lastSyncTime']);
-    const lastSync = data.lastSyncTime ? new Date(data.lastSyncTime) : null;
     const now = new Date();
 
-    // 24時間以内に同期済みの場合はスキップ
-    if (lastSync) {
-      const hoursSinceLastSync = (now.getTime() - lastSync.getTime()) / (1000 * 60 * 60);
-      if (hoursSinceLastSync < 23) {
-        console.log(`[Highlight Zen] 最終同期から${hoursSinceLastSync.toFixed(1)}時間経過。24時間未満のためスキップ。`);
-        return;
-      }
+    if (HighlightZenSyncHelpers.shouldSkipAutoSync(data.lastSyncTime, now)) {
+      const hours = HighlightZenSyncHelpers.hoursSince(data.lastSyncTime, now);
+      console.log(
+        `[Highlight Zen] Last sync ${hours.toFixed(1)}h ago — skipping (<23h).`
+      );
+      return;
     }
 
-    console.log('[Highlight Zen] 自動同期を開始します...');
+    console.log('[Highlight Zen] Starting auto-sync...');
+    const response = await startSyncInternal();
+    const statusUpdate = HighlightZenSyncHelpers.buildSyncStatusUpdate(response, now);
+    await chrome.storage.local.set(statusUpdate);
 
-    // 同期を実行（コールバックなしで実行）
-    await startSyncInternal();
-
-    // 最終同期時刻を保存
-    await chrome.storage.local.set({ lastSyncTime: now.toISOString() });
-    console.log('[Highlight Zen] 自動同期が完了しました。');
+    if (response && response.success) {
+      console.log('[Highlight Zen] Auto-sync completed successfully.');
+    } else {
+      console.warn('[Highlight Zen] Auto-sync failed:', statusUpdate.lastSyncError);
+    }
   } catch (error) {
-    console.error('[Highlight Zen] 自動同期エラー:', error);
+    console.error('[Highlight Zen] Auto-sync error:', error);
+    await chrome.storage.local.set({
+      lastSyncStatus: 'error',
+      lastSyncError: error.message || String(error)
+    });
   }
 }
 
-// 内部用の同期関数（コールバックなし）
 async function startSyncInternal() {
-  return new Promise(async (resolve) => {
-    await startSync((response) => {
-      resolve(response);
-    });
+  return new Promise((resolve) => {
+    startSync((response) => resolve(response));
   });
 }
 
-// メッセージリスナー（手動同期用）
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === 'syncKindle') {
-    // 手動同期時も最終同期時刻を更新
     startSync(async (response) => {
-      if (response.success) {
-        await chrome.storage.local.set({ lastSyncTime: new Date().toISOString() });
-      }
+      const statusUpdate = HighlightZenSyncHelpers.buildSyncStatusUpdate(
+        response,
+        new Date()
+      );
+      await chrome.storage.local.set(statusUpdate);
       sendResponse(response);
     });
     return true;
   }
   if (request.action === 'getLastSyncTime') {
-    chrome.storage.local.get(['lastSyncTime'], (data) => {
-      sendResponse({ lastSyncTime: data.lastSyncTime || null });
-    });
+    chrome.storage.local.get(
+      ['lastSyncTime', 'lastSyncStatus', 'lastSyncError'],
+      (data) => {
+        sendResponse({
+          lastSyncTime: data.lastSyncTime || null,
+          lastSyncStatus: data.lastSyncStatus || null,
+          lastSyncError: data.lastSyncError || null
+        });
+      }
+    );
     return true;
   }
 });
 
 async function startSync(sendResponse) {
+  let createdTabId = null;
+  let showLoginToUser = false;
+
   try {
-    const tabs = await chrome.tabs.query({ url: '*://read.amazon.co.jp/notebook*' });
+    const tabs = await chrome.tabs.query({ url: NOTEBOOK_QUERY });
     let targetTab;
 
     if (tabs.length > 0) {
       targetTab = tabs[0];
     } else {
       targetTab = await chrome.tabs.create({
-        url: 'https://read.amazon.co.jp/notebook',
+        url: NOTEBOOK_URL,
         active: false
       });
-      await new Promise(resolve => {
-        chrome.tabs.onUpdated.addListener(function listener(tabId, info) {
-          if (tabId === targetTab.id && info.status === 'complete') {
-            chrome.tabs.onUpdated.removeListener(listener);
-            resolve();
-          }
-        });
-      });
+      createdTabId = targetTab.id;
+      await waitForTabComplete(targetTab.id);
     }
 
     const results = await chrome.scripting.executeScript({
       target: { tabId: targetTab.id, allFrames: true },
-      func: scrapeKindleHighlightsV3
+      func: scrapeKindleHighlightsV4
     });
 
-    // 各フレームの結果を集計
     let allHighlights = [];
     let syncError = null;
     let foundContent = false;
+    let needsLogin = false;
 
     if (results && results.length > 0) {
       for (const res of results) {
-        if (res.result) {
-          if (res.result.highlights && res.result.highlights.length > 0) {
-            allHighlights = [...allHighlights, ...res.result.highlights];
-            foundContent = true;
-          }
-          if (res.result.error && !foundContent) {
-            syncError = res.result.error;
-          }
-          if (res.result.foundBooks) {
-            foundContent = true;
-          }
+        if (!res.result) continue;
+        if (res.result.needsLogin) {
+          needsLogin = true;
+          syncError = res.result.error || 'Amazonにログインしてください';
         }
+        if (res.result.highlights && res.result.highlights.length > 0) {
+          allHighlights = allHighlights.concat(res.result.highlights);
+          foundContent = true;
+        }
+        if (res.result.error && !foundContent) {
+          syncError = res.result.error;
+        }
+        if (res.result.foundBooks) {
+          foundContent = true;
+        }
+      }
+
+      if (needsLogin && !foundContent) {
+        showLoginToUser = true;
+        try {
+          await chrome.tabs.update(targetTab.id, { active: true });
+        } catch (_) {
+          /* ignore */
+        }
+        sendResponse({ success: false, error: syncError, needsLogin: true });
+        return;
       }
 
       if (!foundContent && syncError) {
@@ -152,40 +170,65 @@ async function startSync(sendResponse) {
       }
 
       if (allHighlights.length > 0 || foundContent) {
-        chrome.storage.local.get(['highlights'], (data) => {
-          const existingHighlights = data.highlights || [];
-          const normalize = (str) => str.replace(/\s+/g, '').trim();
-
-          // IDによる重複排除とテキスト内容による重複排除を併用
-          const newHighlights = allHighlights.filter(nh => {
-            return !existingHighlights.some(eh =>
-              (normalize(eh.text) === normalize(nh.text) && eh.book === nh.book)
-            );
-          });
-
-          const updatedHighlights = [...existingHighlights, ...newHighlights];
-          chrome.storage.local.set({ highlights: updatedHighlights }, () => {
-            sendResponse({
-              success: true,
-              count: newHighlights.length,
-              total: updatedHighlights.length
-            });
-          });
+        const data = await chrome.storage.local.get(['highlights']);
+        const existingHighlights = data.highlights || [];
+        const merged = HighlightZenHighlights.mergeHighlights(
+          existingHighlights,
+          allHighlights
+        );
+        await chrome.storage.local.set({ highlights: merged.highlights });
+        sendResponse({
+          success: true,
+          count: merged.addedCount,
+          total: merged.total
         });
-      } else {
-        sendResponse({ success: false, error: '有効なハイライトが見つかりませんでした。Kindle Notebookのページが開かれているか確認してください。' });
+        return;
       }
-    } else {
-      sendResponse({ success: false, error: 'スクリプトの実行に失敗しました' });
+
+      sendResponse({
+        success: false,
+        error:
+          '有効なハイライトが見つかりませんでした。Kindle Notebookのページが開かれているか確認してください。'
+      });
+      return;
     }
+
+    sendResponse({ success: false, error: 'スクリプトの実行に失敗しました' });
   } catch (error) {
     sendResponse({ success: false, error: error.message });
+  } finally {
+    if (createdTabId != null && !showLoginToUser) {
+      try {
+        await chrome.tabs.remove(createdTabId);
+      } catch (err) {
+        console.warn('[Highlight Zen] Failed to close sync tab:', err);
+      }
+    }
   }
 }
 
-async function scrapeKindleHighlightsV3() {
+function waitForTabComplete(tabId) {
+  return new Promise((resolve) => {
+    const listener = (updatedTabId, info) => {
+      if (updatedTabId === tabId && info.status === 'complete') {
+        chrome.tabs.onUpdated.removeListener(listener);
+        resolve();
+      }
+    };
+    chrome.tabs.onUpdated.addListener(listener);
+  });
+}
+
+/**
+ * Injected into the Kindle Notebook page.
+ * Must remain self-contained (no closure over extension globals).
+ */
+async function scrapeKindleHighlightsV4() {
   const log = (msg) => console.log(`[Highlight Zen Sync] ${msg}`);
-  const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  const MAX_LIBRARY_SCROLL_ROUNDS = 80;
+  const STABLE_ROUNDS_REQUIRED = 3;
 
   const waitForElement = async (selector, timeout = 10000) => {
     const start = Date.now();
@@ -197,30 +240,109 @@ async function scrapeKindleHighlightsV3() {
     return null;
   };
 
+  const normalize = (str) => String(str || '').replace(/\s+/g, '').trim();
+
+  const getBookElements = () => {
+    let books = document.querySelectorAll('.kp-notebook-library-each-book');
+    if (books.length === 0) {
+      books = document.querySelectorAll('[class*="notebook-library-each-book"]');
+    }
+    return books;
+  };
+
+  const getAnnotationCount = () =>
+    document.querySelectorAll(
+      '#kp-notebook-annotations .kp-notebook-highlight, #kp-notebook-annotations [id="highlight"]'
+    ).length;
+
+  const getActiveAsin = () => {
+    const el = document.querySelector('#kp-notebook-annotations-asin');
+    if (!el) return null;
+    return (el.value || el.textContent || '').trim() || null;
+  };
+
+  const getPanelTitle = () =>
+    document
+      .querySelector('#kp-notebook-annotations h3.kp-notebook-metadata')
+      ?.textContent?.trim() ||
+    document.querySelector('#annotation-section h3')?.textContent?.trim() ||
+    null;
+
+  const hasBookPanelSwitched = (expectedAsin, expectedTitle) => {
+    const activeAsin = getActiveAsin();
+    const panelTitle = getPanelTitle();
+    const asinOk =
+      expectedAsin && activeAsin && String(expectedAsin) === String(activeAsin);
+    const titleOk =
+      expectedTitle &&
+      panelTitle &&
+      (normalize(expectedTitle) === normalize(panelTitle) ||
+        normalize(panelTitle).includes(normalize(expectedTitle)) ||
+        normalize(expectedTitle).includes(normalize(panelTitle)));
+    return !!(asinOk || titleOk);
+  };
+
+  const scrollLibraryToLoadAll = async () => {
+    const library =
+      document.querySelector('#kp-notebook-library') ||
+      document.querySelector('[id*="notebook-library"]');
+
+    let prevCount = 0;
+    let stableRounds = 0;
+
+    for (let round = 0; round < MAX_LIBRARY_SCROLL_ROUNDS; round++) {
+      const books = getBookElements();
+      const count = books.length;
+
+      if (count > prevCount) {
+        prevCount = count;
+        stableRounds = 0;
+      } else {
+        stableRounds += 1;
+        if (stableRounds >= STABLE_ROUNDS_REQUIRED && count > 0) break;
+      }
+
+      const last = books[books.length - 1];
+      if (last) {
+        last.scrollIntoView({ block: 'end', behavior: 'auto' });
+      }
+      if (library) {
+        library.scrollTop = library.scrollHeight;
+      }
+      await wait(450);
+    }
+
+    return getBookElements();
+  };
+
   try {
     log('同期処理を開始します...');
 
-    // ログインページの判定
-    if (document.querySelector('#ap_email') || document.querySelector('input[name="email"]')) {
-      return { error: 'Amazonにログインしてください' };
+    if (
+      document.querySelector('#ap_email') ||
+      document.querySelector('input[name="email"]')
+    ) {
+      return {
+        error: 'Amazonにログインしてください',
+        needsLogin: true,
+        foundBooks: false
+      };
     }
 
-    // 書籍リストが表示されるのを待つ
     log('書籍リストを探しています...');
-    const libraryContainer = await waitForElement('#kp-notebook-library') ||
-      await waitForElement('.kp-notebook-library-each-book') ||
-      await waitForElement('[id*="notebook-library"]');
+    const libraryContainer =
+      (await waitForElement('#kp-notebook-library')) ||
+      (await waitForElement('.kp-notebook-library-each-book')) ||
+      (await waitForElement('[id*="notebook-library"]'));
 
     if (!libraryContainer) {
       log('書籍リストが見つかりませんでした。このフレームにはコンテンツがありません。');
       return { highlights: [], foundBooks: false };
     }
 
-    // 書籍要素を取得（複数のセレクタを試行）
-    let books = document.querySelectorAll('.kp-notebook-library-each-book');
-    if (books.length === 0) {
-      books = document.querySelectorAll('[class*="notebook-library-each-book"]');
-    }
+    log('ライブラリをスクロールして全冊を読み込みます...');
+    let books = await scrollLibraryToLoadAll();
+
     if (books.length === 0) {
       books = document.querySelectorAll('[id*="library"] a[href*="asin"]');
     }
@@ -234,72 +356,81 @@ async function scrapeKindleHighlightsV3() {
     const allHighlights = [];
     const seenTexts = new Set();
 
-    for (let i = 0; i < Math.min(books.length, 10); i++) {
-      // 毎回要素を取得し直す（DOMの更新対策）
-      const currentBooks = document.querySelectorAll('.kp-notebook-library-each-book');
+    for (let i = 0; i < books.length; i++) {
+      const currentBooks = getBookElements();
       const book = currentBooks[i];
       if (!book) continue;
 
-      // タイトル取得（複数の方法を試行）
-      const titleText = book.querySelector('h2')?.textContent?.trim() ||
+      const titleText =
+        book.querySelector('h2')?.textContent?.trim() ||
         book.querySelector('[class*="title"]')?.textContent?.trim() ||
         book.textContent?.trim().substring(0, 50) ||
         'Unknown';
-      log(`[${i + 1}/${Math.min(books.length, 10)}] "${titleText}" を取得中...`);
 
-      // クリック前の状態を記録
-      const getAnnotationCount = () => document.querySelectorAll('#kp-notebook-annotations .kp-notebook-highlight, #kp-notebook-annotations [id="highlight"]').length;
+      const bookAsin =
+        book.id ||
+        book.getAttribute('data-asin') ||
+        book.querySelector('[id]')?.id ||
+        null;
+
+      log(`[${i + 1}/${books.length}] "${titleText}" を取得中...`);
+
       const prevCount = getAnnotationCount();
 
-      // スクロールしてクリック
       book.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await wait(300);
 
-      // クリックできる要素を探す
       const clickTarget = book.querySelector('a') || book;
       clickTarget.click();
 
-      // コンテンツの読み込みを待つ
-      let loaded = false;
-      for (let attempt = 0; attempt < 15; attempt++) {
-        await wait(800);
-
-        // ハイライトが表示されたか確認
-        const highlights = document.querySelectorAll('#kp-notebook-annotations .kp-notebook-highlight, .kp-notebook-highlight');
-        if (highlights.length > 0) {
-          loaded = true;
-          break;
-        }
-
-        // 「ハイライトなし」の表示がある場合もロード完了
-        const noHighlights = document.querySelector('#kp-notebook-annotations-asin');
-        if (noHighlights) {
-          loaded = true;
+      let switched = false;
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await wait(500);
+        if (hasBookPanelSwitched(bookAsin, titleText)) {
+          // Brief settle so highlights for the new book can render
+          await wait(400);
+          switched = true;
           break;
         }
       }
 
-      if (!loaded) {
-        log(`  -> 警告: "${titleText}" のコンテンツ読み込みがタイムアウトしました。次へ進みます。`);
+      if (!switched) {
+        // Fallback: accept panel if annotation count changed after click
+        const countNow = getAnnotationCount();
+        const panelTitle = getPanelTitle();
+        if (
+          (typeof prevCount === 'number' && countNow !== prevCount) ||
+          (panelTitle && normalize(panelTitle).includes(normalize(titleText).slice(0, 12)))
+        ) {
+          switched = true;
+          await wait(300);
+        }
+      }
+
+      if (!switched) {
+        log(`  -> 警告: "${titleText}" への切替を確認できませんでした。次へ進みます。`);
         continue;
       }
 
-      // メタデータ抽出（タイトル）
       const currentBookTitle =
-        document.querySelector('#kp-notebook-annotations h3.kp-notebook-metadata')?.textContent?.trim() ||
-        document.querySelector('#annotation-section h3')?.textContent?.trim() ||
-        titleText;
+        getPanelTitle() || titleText;
 
-      // 著者名抽出
       let currentAuthor =
-        document.querySelector('#kp-notebook-annotations p.kp-notebook-metadata')?.textContent?.trim() ||
-        document.querySelector('#annotation-section p.a-color-secondary')?.textContent?.trim() ||
+        document
+          .querySelector('#kp-notebook-annotations p.kp-notebook-metadata')
+          ?.textContent?.trim() ||
+        document
+          .querySelector('#annotation-section p.a-color-secondary')
+          ?.textContent?.trim() ||
         book.querySelector('p')?.textContent?.trim();
 
-      currentAuthor = currentAuthor?.replace(/^(?:By|著者|by)[:：\s]*/i, '').trim() || 'Unknown Author';
+      currentAuthor =
+        currentAuthor?.replace(/^(?:By|著者|by)[:：\s]*/i, '').trim() ||
+        'Unknown Author';
 
-      // ハイライト要素を取得（複数のセレクタを試行）
-      let highlightElements = document.querySelectorAll('#kp-notebook-annotations .kp-notebook-highlight');
+      let highlightElements = document.querySelectorAll(
+        '#kp-notebook-annotations .kp-notebook-highlight'
+      );
       if (highlightElements.length === 0) {
         highlightElements = document.querySelectorAll('.kp-notebook-highlight');
       }
@@ -310,8 +441,10 @@ async function scrapeKindleHighlightsV3() {
       log(`  -> ${highlightElements.length}件のハイライトを検出`);
 
       highlightElements.forEach((highlightEl) => {
-        // テキストを取得（#highlight内のspanまたは直接のテキスト）
-        const textEl = highlightEl.querySelector('#highlight') || highlightEl.querySelector('span') || highlightEl;
+        const textEl =
+          highlightEl.querySelector('#highlight') ||
+          highlightEl.querySelector('span') ||
+          highlightEl;
         const text = textEl?.textContent?.trim();
         if (!text) return;
 
@@ -319,17 +452,27 @@ async function scrapeKindleHighlightsV3() {
         if (seenTexts.has(dedupKey)) return;
         seenTexts.add(dedupKey);
 
-        // 親コンテナからメタデータを取得
-        const container = highlightEl.closest('.a-fixed-left-grid') || highlightEl.closest('[class*="annotation"]') || highlightEl.parentElement;
-        const metaEl = container?.querySelector('.kp-notebook-metadata, [class*="metadata"]');
+        const container =
+          highlightEl.closest('.a-fixed-left-grid') ||
+          highlightEl.closest('[class*="annotation"]') ||
+          highlightEl.parentElement;
+        const metaEl = container?.querySelector(
+          '.kp-notebook-metadata, [class*="metadata"]'
+        );
         const metaText = metaEl?.textContent?.trim() || '';
 
-        const locMatch = metaText.match(/(?:位置|Location|Loc\.?)\s*[:：]?\s*(\d+(?:-\d+)?)/i);
-        const pageMatch = metaText.match(/(?:ページ|Page|p\.?)\s*[:：]?\s*(\d+)/i);
-        const dateMatch = metaText.match(/(\d{4})[年\/\-](\d{1,2})[月\/\-](\d{1,2})/);
-        const highlightedAt = dateMatch ?
-          `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}` :
-          null;
+        const locMatch = metaText.match(
+          /(?:位置(?:\s*No\.?)?|Location|Loc\.?)\s*[:：]?\s*(\d+(?:-\d+)?)/i
+        );
+        const pageMatch = metaText.match(
+          /(?:ページ|Page)\s*[:：]?\s*(\d+)/i
+        );
+        const dateMatch = metaText.match(
+          /(\d{4})[年\/\-](\d{1,2})[月\/\-](\d{1,2})/
+        );
+        const highlightedAt = dateMatch
+          ? `${dateMatch[1]}-${dateMatch[2].padStart(2, '0')}-${dateMatch[3].padStart(2, '0')}`
+          : null;
 
         allHighlights.push({
           id: Date.now() + Math.random(),
@@ -352,4 +495,3 @@ async function scrapeKindleHighlightsV3() {
     return { error: e.message, foundBooks: true };
   }
 }
-

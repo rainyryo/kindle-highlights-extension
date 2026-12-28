@@ -2,7 +2,12 @@
  * Highlight Zen - New Tab Extension
  * Display your book highlights beautifully on every new tab
  * Enhanced with book covers, extended metadata, and Amazon Sync
+ * v2.2.0 — reliability & onboarding fixes
  */
+
+const Samples = globalThis.HighlightZenSamples;
+const Clippings = globalThis.HighlightZenClippings;
+const HighlightsLib = globalThis.HighlightZenHighlights;
 
 // Book cover cache to avoid repeated API calls
 const coverCache = new Map();
@@ -31,9 +36,9 @@ const TIME_THEMES = {
     preferredCategories: ['selfhelp', 'business', 'biography'],
     icon: '☀️',
     colors: {
-      gradient1: 'rgba(255, 154, 86, 0.2)',   // 温かいオレンジ
-      gradient2: 'rgba(255, 195, 160, 0.15)', // ピーチ
-      gradient3: 'rgba(255, 220, 180, 0.1)',  // クリーム
+      gradient1: 'rgba(255, 154, 86, 0.2)',
+      gradient2: 'rgba(255, 195, 160, 0.15)',
+      gradient3: 'rgba(255, 220, 180, 0.1)',
       overlay: 'radial-gradient(ellipse 100% 100% at 50% 0%, rgba(255, 180, 100, 0.1), transparent)'
     }
   },
@@ -44,9 +49,9 @@ const TIME_THEMES = {
     preferredCategories: ['science', 'history', 'nonfiction'],
     icon: '📚',
     colors: {
-      gradient1: 'rgba(100, 180, 255, 0.18)', // 爽やかなスカイブルー
-      gradient2: 'rgba(147, 197, 253, 0.12)', // ライトブルー
-      gradient3: 'rgba(180, 220, 255, 0.08)', // ペールブルー
+      gradient1: 'rgba(100, 180, 255, 0.18)',
+      gradient2: 'rgba(147, 197, 253, 0.12)',
+      gradient3: 'rgba(180, 220, 255, 0.08)',
       overlay: 'radial-gradient(ellipse 100% 100% at 80% 20%, rgba(100, 180, 255, 0.08), transparent)'
     }
   },
@@ -57,9 +62,9 @@ const TIME_THEMES = {
     preferredCategories: ['fiction', 'art', 'philosophy'],
     icon: '🌆',
     colors: {
-      gradient1: 'rgba(255, 120, 100, 0.18)', // サンセットオレンジ
-      gradient2: 'rgba(200, 100, 180, 0.12)', // マゼンタ
-      gradient3: 'rgba(150, 100, 200, 0.1)',  // ラベンダー
+      gradient1: 'rgba(255, 120, 100, 0.18)',
+      gradient2: 'rgba(200, 100, 180, 0.12)',
+      gradient3: 'rgba(150, 100, 200, 0.1)',
       overlay: 'radial-gradient(ellipse 100% 100% at 100% 50%, rgba(255, 100, 80, 0.1), transparent)'
     }
   },
@@ -70,35 +75,21 @@ const TIME_THEMES = {
     preferredCategories: ['philosophy', 'biography'],
     icon: '🌙',
     colors: {
-      gradient1: 'rgba(100, 80, 180, 0.2)',   // ディープパープル
-      gradient2: 'rgba(80, 100, 160, 0.15)',  // ミッドナイトブルー
-      gradient3: 'rgba(120, 80, 150, 0.12)', // バイオレット
+      gradient1: 'rgba(100, 80, 180, 0.2)',
+      gradient2: 'rgba(80, 100, 160, 0.15)',
+      gradient3: 'rgba(120, 80, 150, 0.12)',
       overlay: 'radial-gradient(ellipse 100% 100% at 20% 80%, rgba(80, 60, 140, 0.12), transparent)'
     }
   }
 };
 
-// 季節カラーのオーバーレイ
 const SEASON_COLORS = {
-  spring: { // 3-5月 桜色
-    accent: 'rgba(255, 183, 197, 0.08)',
-    name: '春'
-  },
-  summer: { // 6-8月 海色
-    accent: 'rgba(64, 224, 208, 0.08)',
-    name: '夏'
-  },
-  autumn: { // 9-11月 紅葉色
-    accent: 'rgba(210, 105, 30, 0.08)',
-    name: '秋'
-  },
-  winter: { // 12-2月 雪景色
-    accent: 'rgba(200, 220, 255, 0.08)',
-    name: '冬'
-  }
+  spring: { accent: 'rgba(255, 183, 197, 0.08)', name: '春' },
+  summer: { accent: 'rgba(64, 224, 208, 0.08)', name: '夏' },
+  autumn: { accent: 'rgba(210, 105, 30, 0.08)', name: '秋' },
+  winter: { accent: 'rgba(200, 220, 255, 0.08)', name: '冬' }
 };
 
-// 現在の季節を取得
 function getCurrentSeason() {
   const month = new Date().getMonth() + 1;
   if (month >= 3 && month <= 5) return 'spring';
@@ -107,13 +98,11 @@ function getCurrentSeason() {
   return 'winter';
 }
 
-// 背景グラデーションを更新
 function updateDynamicBackground() {
   const theme = getCurrentTheme();
   const season = getCurrentSeason();
   const root = document.documentElement;
 
-  // 時間帯カラーを適用
   if (theme.colors) {
     root.style.setProperty('--gradient-color-1', theme.colors.gradient1);
     root.style.setProperty('--gradient-color-2', theme.colors.gradient2);
@@ -121,7 +110,6 @@ function updateDynamicBackground() {
     root.style.setProperty('--theme-overlay', theme.colors.overlay);
   }
 
-  // 季節アクセントを加算
   const seasonColor = SEASON_COLORS[season];
   if (seasonColor) {
     const bgElement = document.querySelector('.background-gradient');
@@ -131,45 +119,10 @@ function updateDynamicBackground() {
   }
 }
 
-// お気に入りと表示履歴の管理
 let favorites = new Set();
 let recentlyShownBooks = [];
 
-// Sample highlights for demonstration
-const sampleHighlights = [
-  {
-    id: 1,
-    text: "人生で最も大切なことは、自分が何を望んでいるかを知ることではなく、自分が何者であるかを知ることである。",
-    book: "自己発見の旅",
-    author: "山田太郎",
-    page: "42",
-    location: "523-525",
-    highlightedAt: "2024-03-15T10:30:00",
-    category: "selfhelp"
-  },
-  {
-    id: 2,
-    text: "The only way to do great work is to love what you do. If you haven't found it yet, keep looking. Don't settle.",
-    book: "Steve Jobs",
-    author: "Walter Isaacson",
-    page: "156",
-    location: "2341-2345",
-    highlightedAt: "2024-02-20T14:15:00",
-    category: "biography"
-  },
-  {
-    id: 3,
-    text: "読書とは、他人の頭で考えることである。しかし、自分の頭で考えることを学ぶためには、まず他人の頭で考えることを学ばねばならない。",
-    book: "読書について",
-    author: "ショーペンハウアー",
-    page: "78",
-    location: "1102-1108",
-    highlightedAt: "2024-01-10T09:00:00",
-    category: "philosophy"
-  }
-];
-
-// State management
+// State management — never seed sample data into storage
 let highlights = [];
 let displayedHighlights = [];
 
@@ -190,19 +143,15 @@ const clearAllBtn = document.getElementById('clear-all-btn');
 const tabBtns = document.querySelectorAll('.tab-btn');
 const tabContents = document.querySelectorAll('.tab-content');
 
-// Initialize
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
-  // 言語設定を読み込み
   await loadLocale();
 
   updateTime();
   setInterval(updateTime, 1000);
 
-  // ダイナミック背景を適用
   updateDynamicBackground();
-  // 1時間ごとに背景を更新（時間帯変更に対応）
   setInterval(updateDynamicBackground, 60 * 60 * 1000);
 
   await loadHighlights();
@@ -210,69 +159,103 @@ async function init() {
   setupEventListeners();
   populateCategorySelect();
 
-  // 言語切り替えボタンのイベントリスナー
-  document.querySelectorAll('.lang-btn').forEach(btn => {
+  document.querySelectorAll('.lang-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       setLocale(btn.dataset.lang);
-      // 必要に応じてUIを再更新
       displayRandomHighlights();
     });
   });
 
-  // 翻訳を適用
   applyTranslations();
 }
 
-// Populate category select dropdown
 function populateCategorySelect() {
   const categorySelect = document.getElementById('highlight-category');
   if (categorySelect) {
-    categorySelect.innerHTML = CATEGORIES.map(cat =>
-      `<option value="${cat.value}">${cat.label}</option>`
+    categorySelect.innerHTML = CATEGORIES.map(
+      (cat) => `<option value="${cat.value}">${cat.label}</option>`
     ).join('');
   }
 }
 
-// Get category label from value
 function getCategoryLabel(value) {
-  const cat = CATEGORIES.find(c => c.value === value);
+  const cat = CATEGORIES.find((c) => c.value === value);
   return cat ? cat.label : '未分類';
 }
 
-// Time display
 function updateTime() {
   const now = new Date();
   const timeEl = document.getElementById('current-time');
   const dateEl = document.getElementById('current-date');
 
-  if (timeEl) timeEl.textContent = now.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
-  if (dateEl) dateEl.textContent = now.toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  if (timeEl) {
+    timeEl.textContent = now.toLocaleTimeString('ja-JP', {
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  }
+  if (dateEl) {
+    dateEl.textContent = now.toLocaleDateString('ja-JP', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+      weekday: 'long'
+    });
+  }
 }
 
-// Storage functions
 async function loadHighlights() {
   return new Promise((resolve) => {
     if (typeof chrome !== 'undefined' && chrome.storage) {
-      chrome.storage.local.get(['highlights', 'coverCache', 'favorites', 'recentlyShownBooks'], (result) => {
-        highlights = result.highlights || [];
-        if (result.coverCache) {
-          Object.entries(result.coverCache).forEach(([k, v]) => coverCache.set(k, v));
+      chrome.storage.local.get(
+        [
+          'highlights',
+          'coverCache',
+          'favorites',
+          'recentlyShownBooks',
+          Samples.MIGRATION_FLAG
+        ],
+        (result) => {
+          let loaded = result.highlights || [];
+          if (result.coverCache) {
+            Object.entries(result.coverCache).forEach(([k, v]) =>
+              coverCache.set(k, v)
+            );
+          }
+          if (result.favorites) {
+            favorites = new Set(result.favorites);
+          }
+          if (result.recentlyShownBooks) {
+            recentlyShownBooks = result.recentlyShownBooks;
+          }
+
+          const migration = Samples.migrateSampleHighlights(loaded, result);
+          highlights = migration.highlights;
+
+          if (migration.migrated) {
+            const payload = {
+              highlights,
+              [Samples.MIGRATION_FLAG]: true
+            };
+            chrome.storage.local.set(payload, () => resolve());
+            return;
+          }
+
+          resolve();
         }
-        if (result.favorites) {
-          favorites = new Set(result.favorites);
-        }
-        if (result.recentlyShownBooks) {
-          recentlyShownBooks = result.recentlyShownBooks;
-        }
-        if (highlights.length === 0) {
-          highlights = [...sampleHighlights];
-          saveHighlights();
-        }
-        resolve();
-      });
+      );
     } else {
       const stored = localStorage.getItem('highlights');
-      highlights = stored ? JSON.parse(stored) : [...sampleHighlights];
+      let loaded = stored ? JSON.parse(stored) : [];
+      const migratedFlag = localStorage.getItem(Samples.MIGRATION_FLAG);
+      const migration = Samples.migrateSampleHighlights(loaded, {
+        [Samples.MIGRATION_FLAG]: migratedFlag === '1'
+      });
+      highlights = migration.highlights;
+      if (migration.migrated) {
+        localStorage.setItem('highlights', JSON.stringify(highlights));
+        localStorage.setItem(Samples.MIGRATION_FLAG, '1');
+      }
       const storedFavorites = localStorage.getItem('favorites');
       if (storedFavorites) {
         favorites = new Set(JSON.parse(storedFavorites));
@@ -299,11 +282,13 @@ function saveHighlights() {
   } else {
     localStorage.setItem('highlights', JSON.stringify(highlights));
     localStorage.setItem('favorites', JSON.stringify(favoritesArray));
-    localStorage.setItem('recentlyShownBooks', JSON.stringify(recentlyShownBooks));
+    localStorage.setItem(
+      'recentlyShownBooks',
+      JSON.stringify(recentlyShownBooks)
+    );
   }
 }
 
-// お気に入りをトグルする関数
 function toggleFavorite(highlightId) {
   if (favorites.has(highlightId)) {
     favorites.delete(highlightId);
@@ -313,7 +298,6 @@ function toggleFavorite(highlightId) {
   saveHighlights();
 }
 
-// 現在の時間帯のテーマを取得
 function getCurrentTheme() {
   const hour = new Date().getHours();
   for (const [key, theme] of Object.entries(TIME_THEMES)) {
@@ -324,68 +308,68 @@ function getCurrentTheme() {
   return { ...TIME_THEMES.night, key: 'night' };
 }
 
-// スマート・リコメンデーションでハイライトをスコアリング
 function scoreHighlight(highlight, theme) {
   let score = 0;
 
-  // お気に入りボーナス
   if (favorites.has(highlight.id)) {
     score += 50;
   }
 
-  // カテゴリがテーマに合致するボーナス
   if (highlight.category && theme.preferredCategories.includes(highlight.category)) {
     score += 30;
   }
 
-  // 最近表示されていない本のボーナス
   const bookIndex = recentlyShownBooks.indexOf(highlight.book);
   if (bookIndex === -1) {
-    score += 20; // 最近表示されていない
+    score += 20;
   } else {
-    score -= bookIndex * 2; // 最近表示されたものはペナルティ
+    score -= bookIndex * 2;
   }
 
-  // ランダム要素（同点の場合の差別化）
   score += Math.random() * 10;
-
   return score;
 }
 
-// Google Books API for cover images
 async function fetchBookCover(title, author) {
   const cacheKey = `${title}-${author || ''}`;
   if (coverCache.has(cacheKey)) return coverCache.get(cacheKey);
 
   try {
-    // Clean title: remove subtitles, series info, and publisher info in brackets
     let cleanTitle = title
-      .replace(/[:：].*$/, '') // Remove everything after colon
-      .replace(/[（(].*?[）)]/g, '') // Remove content in brackets
-      .replace(/【.*?】/g, '') // Remove content in Japanese brackets
-      .replace(/\s+By:.*$/i, '') // Remove "By: Author"
+      .replace(/[:：].*$/, '')
+      .replace(/[（(].*?[）)]/g, '')
+      .replace(/【.*?】/g, '')
+      .replace(/\s+By:.*$/i, '')
       .trim();
 
-    // Try searching with title and author for better accuracy
     let query = `intitle:"${cleanTitle}"`;
     if (author && author !== 'Unknown Author') {
       query += `+inauthor:"${author}"`;
     }
 
-    const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=1`);
+    const response = await fetch(
+      `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}&maxResults=1`
+    );
     const data = await response.json();
 
     if (data.items && data.items.length > 0) {
-      const coverUrl = data.items[0].volumeInfo.imageLinks?.thumbnail?.replace('http:', 'https:') || null;
+      const coverUrl =
+        data.items[0].volumeInfo.imageLinks?.thumbnail?.replace('http:', 'https:') ||
+        null;
       coverCache.set(cacheKey, coverUrl);
       saveHighlights();
       return coverUrl;
     } else if (author) {
-      // Fallback: search with just title if combined search fails
-      const fallbackResponse = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanTitle)}&maxResults=1`);
+      const fallbackResponse = await fetch(
+        `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(cleanTitle)}&maxResults=1`
+      );
       const fallbackData = await fallbackResponse.json();
       if (fallbackData.items && fallbackData.items.length > 0) {
-        const coverUrl = fallbackData.items[0].volumeInfo.imageLinks?.thumbnail?.replace('http:', 'https:') || null;
+        const coverUrl =
+          fallbackData.items[0].volumeInfo.imageLinks?.thumbnail?.replace(
+            'http:',
+            'https:'
+          ) || null;
         coverCache.set(cacheKey, coverUrl);
         saveHighlights();
         return coverUrl;
@@ -399,47 +383,50 @@ async function fetchBookCover(title, author) {
   return null;
 }
 
-// Format date for display
 function formatHighlightDate(dateString) {
   if (!dateString) return null;
   try {
     const date = new Date(dateString);
-    return date.toLocaleDateString('ja-JP', { year: 'numeric', month: 'short', day: 'numeric' });
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleDateString('ja-JP', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric'
+    });
   } catch {
     return null;
   }
 }
 
-// Display functions - スマート・リコメンデーション版
 function displayRandomHighlights() {
   if (highlights.length === 0) {
     showEmptyState();
     return;
   }
 
-  // 現在のテーマを取得
   const theme = getCurrentTheme();
 
-  // タイトルとサブタイトルを更新
   const titleEl = document.getElementById('section-title');
   const subtitleEl = document.getElementById('section-subtitle');
   if (titleEl) titleEl.textContent = `${theme.icon} ${theme.title}`;
   if (subtitleEl) subtitleEl.textContent = theme.subtitle;
 
-  // スコアに基づいてハイライトをソート
-  const scoredHighlights = highlights.map(h => ({
+  const scoredHighlights = highlights.map((h) => ({
     highlight: h,
     score: scoreHighlight(h, theme)
   }));
 
   scoredHighlights.sort((a, b) => b.score - a.score);
 
-  // 上位3つを選択
-  displayedHighlights = scoredHighlights.slice(0, Math.min(3, scoredHighlights.length)).map(s => s.highlight);
+  displayedHighlights = scoredHighlights
+    .slice(0, Math.min(3, scoredHighlights.length))
+    .map((s) => s.highlight);
 
-  // 表示した本を履歴に追加
-  const shownBooks = displayedHighlights.map(h => h.book);
-  recentlyShownBooks = [...new Set([...shownBooks, ...recentlyShownBooks])].slice(0, 20);
+  const shownBooks = displayedHighlights.map((h) => h.book);
+  recentlyShownBooks = [...new Set([...shownBooks, ...recentlyShownBooks])].slice(
+    0,
+    20
+  );
   saveHighlights();
 
   renderHighlights();
@@ -461,11 +448,25 @@ async function createHighlightCard(highlight, index) {
 
   const coverUrl = await fetchBookCover(highlight.book, highlight.author);
   const metaItems = [];
-  if (highlight.page) metaItems.push(`<span class="meta-item">p.${escapeHtml(highlight.page)}</span>`);
-  if (highlight.location) metaItems.push(`<span class="meta-item">Loc.${escapeHtml(highlight.location)}</span>`);
+  if (highlight.page) {
+    metaItems.push(
+      `<span class="meta-item">p.${escapeHtml(highlight.page)}</span>`
+    );
+  }
+  if (highlight.location) {
+    metaItems.push(
+      `<span class="meta-item">Loc.${escapeHtml(highlight.location)}</span>`
+    );
+  }
   const formattedDate = formatHighlightDate(highlight.highlightedAt);
-  if (formattedDate) metaItems.push(`<span class="meta-item">${formattedDate}</span>`);
-  if (highlight.category) metaItems.push(`<span class="meta-item category-tag">${getCategoryLabel(highlight.category)}</span>`);
+  if (formattedDate) {
+    metaItems.push(`<span class="meta-item">${formattedDate}</span>`);
+  }
+  if (highlight.category) {
+    metaItems.push(
+      `<span class="meta-item category-tag">${getCategoryLabel(highlight.category)}</span>`
+    );
+  }
 
   const isFavorite = favorites.has(highlight.id);
 
@@ -477,11 +478,15 @@ async function createHighlightCard(highlight, index) {
     </button>
     <div class="card-accent"></div>
     <div class="book-cover-container ${!coverUrl ? 'book-cover-placeholder' : ''}">
-      ${coverUrl ? `<img src="${coverUrl}" alt="${escapeHtml(highlight.book)}" class="book-cover">` : `
+      ${
+        coverUrl
+          ? `<img src="${coverUrl}" alt="${escapeHtml(highlight.book)}" class="book-cover">`
+          : `
         <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M12 6.25278V19.2528M12 6.25278C10.8321 5.47686 9.24649 5 7.5 5C5.75351 5 4.16789 5.47686 3 6.25278V19.2528C4.16789 18.4769 5.75351 18 7.5 18C9.24649 18 10.8321 18.4769 12 19.2528M12 6.25278C13.1679 5.47686 14.7535 5 16.5 5C18.2465 5 19.8321 5.47686 21 6.25278V19.2528C19.8321 18.4769 18.2465 18 16.5 18C14.7535 18 13.1679 18.4769 12 19.2528" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-      `}
+      `
+      }
     </div>
     <div class="card-content">
       <span class="quote-mark">"</span>
@@ -494,84 +499,179 @@ async function createHighlightCard(highlight, index) {
     </div>
   `;
 
-  // お気に入りボタンのイベントリスナー
   const favoriteBtn = card.querySelector('.favorite-btn');
   favoriteBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     const id = parseFloat(favoriteBtn.dataset.id);
     toggleFavorite(id);
     favoriteBtn.classList.toggle('active');
-    favoriteBtn.title = favoriteBtn.classList.contains('active') ? 'お気に入りから削除' : 'お気に入りに追加';
-    showToast(favoriteBtn.classList.contains('active') ? 'お気に入りに追加しました ❤️' : 'お気に入りから削除しました');
+    favoriteBtn.title = favoriteBtn.classList.contains('active')
+      ? 'お気に入りから削除'
+      : 'お気に入りに追加';
+    showToast(
+      favoriteBtn.classList.contains('active')
+        ? 'お気に入りに追加しました ❤️'
+        : 'お気に入りから削除しました'
+    );
   });
 
+  setupExpandToggle(card);
   return card;
 }
 
-function showEmptyState() {
-  highlightsContainer.innerHTML = `
-  < div class="empty-state" >
-      <h3>ハイライトがありません</h3>
-      <p>読書中に心に残った一節を追加しましょう。</p>
-      <button class="btn-primary" id="add-first-btn">ハイライトを追加</button>
-    </div >
-  `;
-  document.getElementById('add-first-btn')?.addEventListener('click', openModal);
+function setupExpandToggle(card) {
+  const textEl = card.querySelector('.highlight-text');
+  if (!textEl) return;
+
+  const attach = () => {
+    const isTruncated = textEl.scrollHeight > textEl.clientHeight + 1;
+    if (!isTruncated) return;
+
+    if (card.querySelector('.expand-toggle')) return;
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'expand-toggle';
+    toggle.textContent = 'もっと読む';
+    toggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const expanded = textEl.classList.toggle('expanded');
+      toggle.textContent = expanded ? '閉じる' : 'もっと読む';
+    });
+    textEl.insertAdjacentElement('afterend', toggle);
+  };
+
+  requestAnimationFrame(() => requestAnimationFrame(attach));
 }
 
-// Event listeners
-function setupEventListeners() {
-  refreshBtn.addEventListener('click', displayRandomHighlights);
-  settingsBtn.addEventListener('click', openModal);
-  modalClose.addEventListener('click', closeModal);
-  settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) closeModal(); });
+function showEmptyState() {
+  const titleEl = document.getElementById('section-title');
+  const subtitleEl = document.getElementById('section-subtitle');
+  if (titleEl) titleEl.textContent = 'はじめてのハイライト';
+  if (subtitleEl) subtitleEl.textContent = 'Kindleのハイライトを読み込んで、新しいタブを豊かにしましょう';
 
-  tabBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const tabId = btn.getAttribute('data-tab');
-      tabBtns.forEach(b => b.classList.remove('active'));
-      tabContents.forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(`tab-${tabId}`).classList.add('active');
-      if (tabId === 'manage') updateHighlightsList();
+  highlightsContainer.innerHTML = `
+    <div class="empty-state">
+      <h3>ハイライトがまだありません</h3>
+      <p>Amazonアカウントと同期するか、My Clippings.txtを読み込んで始めましょう。</p>
+      <div class="empty-actions">
+        <button type="button" class="btn-primary" id="empty-sync-btn">Amazonと同期</button>
+        <button type="button" class="btn-secondary" id="empty-import-btn">My Clippings.txtを読み込む</button>
+        <button type="button" class="btn-secondary" id="empty-add-btn">手動で追加</button>
+      </div>
+      <p class="empty-hint" id="empty-sync-status" hidden></p>
+    </div>
+  `;
+
+  document.getElementById('empty-sync-btn')?.addEventListener('click', () => {
+    runAmazonSync({
+      button: document.getElementById('empty-sync-btn'),
+      statusEl: document.getElementById('empty-sync-status'),
+      idleLabel: 'Amazonと同期'
     });
   });
 
-  // Amazon Sync
+  document.getElementById('empty-import-btn')?.addEventListener('click', () => {
+    openModal('import');
+    fileInput?.click();
+  });
+
+  document.getElementById('empty-add-btn')?.addEventListener('click', () => {
+    openModal('add');
+  });
+}
+
+function openModal(tabId) {
+  settingsModal.classList.add('active');
+  if (tabId) {
+    activateTab(tabId);
+  }
+  updateHighlightsList();
+}
+
+function closeModal() {
+  settingsModal.classList.remove('active');
+}
+
+function activateTab(tabId) {
+  tabBtns.forEach((b) => b.classList.remove('active'));
+  tabContents.forEach((c) => c.classList.remove('active'));
+  const btn = document.querySelector(`.tab-btn[data-tab="${tabId}"]`);
+  const content = document.getElementById(`tab-${tabId}`);
+  if (btn) btn.classList.add('active');
+  if (content) content.classList.add('active');
+  if (tabId === 'manage') updateHighlightsList();
+}
+
+function runAmazonSync({ button, statusEl, idleLabel }) {
+  if (!button) return;
+  button.disabled = true;
+  button.textContent = '同期中...';
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.style.display = 'block';
+    statusEl.textContent =
+      'Amazonからハイライトを取得しています。数秒かかる場合があります...';
+    statusEl.style.color = 'var(--color-text-secondary)';
+  }
+
+  chrome.runtime.sendMessage({ action: 'syncKindle' }, (response) => {
+    button.disabled = false;
+    button.textContent = idleLabel || '今すぐ同期する';
+    if (response && response.success) {
+      if (statusEl) {
+        if (response.count === 0) {
+          statusEl.textContent = `同期完了：新しいハイライトはありませんでした（合計: ${response.total} 件）`;
+          statusEl.style.color = 'var(--color-text-secondary)';
+        } else {
+          statusEl.textContent = `同期完了！ ${response.count} 件の新しいハイライトを追加しました（合計: ${response.total} 件）`;
+          statusEl.style.color = '#4ade80';
+        }
+      }
+      loadHighlights().then(displayRandomHighlights);
+    } else if (statusEl) {
+      statusEl.textContent = `エラー: ${response ? response.error : '不明なエラーが発生しました'}`;
+      statusEl.style.color = '#f87171';
+    }
+  });
+}
+
+function setupEventListeners() {
+  refreshBtn.addEventListener('click', displayRandomHighlights);
+  settingsBtn.addEventListener('click', () => openModal());
+  modalClose.addEventListener('click', closeModal);
+  settingsModal.addEventListener('click', (e) => {
+    if (e.target === settingsModal) closeModal();
+  });
+
+  tabBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      activateTab(btn.getAttribute('data-tab'));
+    });
+  });
+
   const amazonSyncBtn = document.getElementById('amazon-sync-btn');
   const syncStatus = document.getElementById('sync-status');
-
-  amazonSyncBtn.addEventListener('click', () => {
-    amazonSyncBtn.disabled = true;
-    amazonSyncBtn.textContent = '同期中...';
-    syncStatus.style.display = 'block';
-    syncStatus.textContent = 'Amazonからハイライトを取得しています。数秒かかる場合があります...';
-    syncStatus.style.color = 'var(--color-text-secondary)';
-
-    chrome.runtime.sendMessage({ action: 'syncKindle' }, (response) => {
-      amazonSyncBtn.disabled = false;
-      amazonSyncBtn.textContent = '今すぐ同期する';
-      if (response && response.success) {
-        if (response.count === 0) {
-          syncStatus.textContent = `同期完了：新しいハイライトはありませんでした（合計: ${response.total} 件）`;
-          syncStatus.style.color = 'var(--color-text-secondary)';
-        } else {
-          syncStatus.textContent = `同期完了！ ${response.count} 件の新しいハイライトを追加しました（合計: ${response.total} 件）`;
-          syncStatus.style.color = '#4ade80';
-        }
-        loadHighlights().then(displayRandomHighlights);
-      } else {
-        syncStatus.textContent = `エラー: ${response ? response.error : '不明なエラーが発生しました'} `;
-        syncStatus.style.color = '#f87171';
-      }
+  amazonSyncBtn?.addEventListener('click', () => {
+    runAmazonSync({
+      button: amazonSyncBtn,
+      statusEl: syncStatus,
+      idleLabel: '今すぐ同期する'
     });
   });
 
   addHighlightForm.addEventListener('submit', handleAddHighlight);
   selectFileBtn.addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', (e) => processClippingsFile(e.target.files[0]));
-  dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
-  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  fileInput.addEventListener('change', (e) =>
+    processClippingsFile(e.target.files[0])
+  );
+  dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+  });
+  dropZone.addEventListener('dragleave', () =>
+    dropZone.classList.remove('dragover')
+  );
   dropZone.addEventListener('drop', (e) => {
     e.preventDefault();
     dropZone.classList.remove('dragover');
@@ -580,12 +680,11 @@ function setupEventListeners() {
   clearAllBtn.addEventListener('click', handleClearAll);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeModal();
-    if (e.key === 'r' && !settingsModal.classList.contains('active')) displayRandomHighlights();
+    if (e.key === 'r' && !settingsModal.classList.contains('active')) {
+      displayRandomHighlights();
+    }
   });
 }
-
-function openModal() { settingsModal.classList.add('active'); updateHighlightsList(); }
-function closeModal() { settingsModal.classList.remove('active'); }
 
 function handleAddHighlight(e) {
   e.preventDefault();
@@ -595,7 +694,8 @@ function handleAddHighlight(e) {
 
   highlights.push({
     id: Date.now(),
-    text, book,
+    text,
+    book,
     author: document.getElementById('author-name').value.trim() || null,
     page: document.getElementById('highlight-page')?.value.trim() || null,
     location: document.getElementById('highlight-location')?.value.trim() || null,
@@ -613,61 +713,46 @@ function processClippingsFile(file) {
   if (!file || !file.name.endsWith('.txt')) return;
   const reader = new FileReader();
   reader.onload = (e) => {
-    const parsed = parseClippings(e.target.result);
-    if (parsed.length > 0) {
-      highlights = [...highlights, ...parsed];
-      saveHighlights();
-      displayRandomHighlights();
-      updateHighlightsList();
-      showToast(`${parsed.length} 件インポートしました`);
+    const parsed = Clippings.parseClippings(e.target.result);
+    if (parsed.length === 0) {
+      showToast('インポートできるハイライトが見つかりませんでした');
+      if (importResult) {
+        importResult.textContent = 'ハイライトが見つかりませんでした（ブックマークは除外されます）';
+      }
+      return;
+    }
+
+    const merged = HighlightsLib.mergeHighlights(highlights, parsed);
+    highlights = merged.highlights;
+    saveHighlights();
+    displayRandomHighlights();
+    updateHighlightsList();
+    showToast(`${merged.addedCount} 件インポートしました`);
+    if (importResult) {
+      importResult.textContent = `${merged.addedCount} 件を追加（重複 ${parsed.length - merged.addedCount} 件をスキップ / 合計 ${merged.total} 件）`;
     }
   };
   reader.readAsText(file);
 }
 
-function parseClippings(content) {
-  const clippings = [];
-  content.split('==========').forEach(entry => {
-    const lines = entry.trim().split('\n').filter(l => l.trim());
-    if (lines.length >= 3) {
-      const titleMatch = lines[0].trim().match(/^(.+?)\s*(?:\(([^)]+)\))?$/);
-      const metaLine = lines[1].trim();
-      const locMatch = metaLine.match(/(?:位置|Location|Loc\.?)\s*[:：]?\s*(\d+(?:-\d+)?)/i);
-      const pageMatch = metaLine.match(/(?:ページ|Page|p\.?)\s*[:：]?\s*(\d+)/i);
-      const dateMatch = metaLine.match(/(\d{4})[年\/\-](\d{1,2})[月\/\-](\d{1,2})/);
-      if (titleMatch) {
-        clippings.push({
-          id: Date.now() + Math.random(),
-          text: lines.slice(2).join(' ').trim(),
-          book: titleMatch[1].trim(),
-          author: titleMatch[2] ? titleMatch[2].trim() : null,
-          page: pageMatch ? pageMatch[1] : null,
-          location: locMatch ? locMatch[1] : null,
-          highlightedAt: dateMatch ? `${dateMatch[1]} -${dateMatch[2].padStart(2, '0')} -${dateMatch[3].padStart(2, '0')} ` : null,
-          category: null
-        });
-      }
-    }
-  });
-  return clippings;
-}
-
 function updateHighlightsList() {
   highlightCount.textContent = `${highlights.length} 件のハイライト`;
   if (highlights.length === 0) {
-    highlightsList.innerHTML = '<p style="text-align: center; padding: 2rem;">ハイライトがありません</p>';
+    highlightsList.innerHTML =
+      '<p style="text-align: center; padding: 2rem;">ハイライトがありません</p>';
     return;
   }
 
-  highlightsList.innerHTML = highlights.map(h => {
-    const metaParts = [];
-    if (h.page) metaParts.push(`p.${h.page} `);
-    if (h.location) metaParts.push(`Loc.${h.location} `);
-    if (h.highlightedAt) metaParts.push(formatHighlightDate(h.highlightedAt));
-    const metaStr = metaParts.length > 0 ? metaParts.join(' | ') : '';
+  highlightsList.innerHTML = highlights
+    .map((h) => {
+      const metaParts = [];
+      if (h.page) metaParts.push(`p.${h.page}`);
+      if (h.location) metaParts.push(`Loc.${h.location}`);
+      if (h.highlightedAt) metaParts.push(formatHighlightDate(h.highlightedAt) || '');
+      const metaStr = metaParts.filter(Boolean).join(' | ');
 
-    return `
-  < div class="highlight-item" >
+      return `
+      <div class="highlight-item">
         <div class="highlight-item-content">
           <p class="highlight-item-text">${escapeHtml(h.text)}</p>
           <div class="highlight-item-details">
@@ -683,14 +768,15 @@ function updateHighlightsList() {
             </svg>
           </button>
         </div>
-      </div >
+      </div>
   `;
-  }).join('');
+    })
+    .join('');
 
-  highlightsList.querySelectorAll('.delete-btn').forEach(btn => {
+  highlightsList.querySelectorAll('.delete-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (confirm('このハイライトを削除しますか？')) {
-        highlights = highlights.filter(h => h.id !== parseFloat(btn.dataset.id));
+        highlights = highlights.filter((h) => h.id !== parseFloat(btn.dataset.id));
         saveHighlights();
         displayRandomHighlights();
         updateHighlightsList();
@@ -701,7 +787,10 @@ function updateHighlightsList() {
 
 function handleClearAll() {
   if (confirm('すべて削除しますか？')) {
-    highlights = []; saveHighlights(); displayRandomHighlights(); updateHighlightsList();
+    highlights = [];
+    saveHighlights();
+    displayRandomHighlights();
+    updateHighlightsList();
   }
 }
 
