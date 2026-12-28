@@ -20,10 +20,7 @@
 
   function isDuplicate(existing, candidate) {
     if (!existing || !candidate) return false;
-    return (
-      normalizeText(existing.text) === normalizeText(candidate.text) &&
-      String(existing.book || '') === String(candidate.book || '')
-    );
+    return highlightKey(existing) === highlightKey(candidate);
   }
 
   /**
@@ -33,9 +30,13 @@
   function filterNewHighlights(existingHighlights, candidates) {
     const existing = Array.isArray(existingHighlights) ? existingHighlights : [];
     const incoming = Array.isArray(candidates) ? candidates : [];
-    return incoming.filter(
-      (nh) => !existing.some((eh) => isDuplicate(eh, nh))
-    );
+    const seen = new Set(existing.map(highlightKey));
+    return incoming.filter((candidate) => {
+      const key = highlightKey(candidate);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   }
 
   function mergeHighlights(existingHighlights, candidates) {

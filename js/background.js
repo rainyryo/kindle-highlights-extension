@@ -1,6 +1,6 @@
 /**
  * Highlight Zen - Background Service Worker
- * v2.2.0 - Reliable Amazon sync (full library, race-safe, tab cleanup)
+ * v2.3.0 - Reliable Amazon sync (full library, race-safe, tab cleanup)
  */
 
 importScripts(
@@ -107,6 +107,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
 async function startSync(sendResponse) {
   let createdTabId = null;
+  let syncTabId = null;
   let showLoginToUser = false;
 
   try {
@@ -124,77 +125,43 @@ async function startSync(sendResponse) {
       await waitForTabComplete(targetTab.id);
     }
 
+    syncTabId = targetTab.id;
+    if (!createdTabId) await waitForTabComplete(targetTab.id);
+    const liveTab = await chrome.tabs.get(targetTab.id);
+    if (HighlightZenSyncHelpers.isAmazonSignInUrl(liveTab.url || liveTab.pendingUrl)) {
+      showLoginToUser = true;
+      await chrome.tabs.update(targetTab.id, { active: true });
+      sendResponse({ success: false, needsLogin: true, error: 'Amazon sign-in required' });
+      return;
+    }
+
     const results = await chrome.scripting.executeScript({
       target: { tabId: targetTab.id, allFrames: true },
       func: scrapeKindleHighlightsV4
     });
-
-    let allHighlights = [];
-    let syncError = null;
-    let foundContent = false;
-    let needsLogin = false;
-
-    if (results && results.length > 0) {
-      for (const res of results) {
-        if (!res.result) continue;
-        if (res.result.needsLogin) {
-          needsLogin = true;
-          syncError = res.result.error || 'Amazonにログインしてください';
-        }
-        if (res.result.highlights && res.result.highlights.length > 0) {
-          allHighlights = allHighlights.concat(res.result.highlights);
-          foundContent = true;
-        }
-        if (res.result.error && !foundContent) {
-          syncError = res.result.error;
-        }
-        if (res.result.foundBooks) {
-          foundContent = true;
-        }
-      }
-
-      if (needsLogin && !foundContent) {
+    const summary = HighlightZenSyncHelpers.summarizeScrapeResults(results);
+    if (!summary.success) {
+      if (summary.needsLogin) {
         showLoginToUser = true;
-        try {
-          await chrome.tabs.update(targetTab.id, { active: true });
-        } catch (_) {
-          /* ignore */
-        }
-        sendResponse({ success: false, error: syncError, needsLogin: true });
-        return;
+        await chrome.tabs.update(targetTab.id, { active: true });
       }
-
-      if (!foundContent && syncError) {
-        sendResponse({ success: false, error: syncError });
-        return;
-      }
-
-      if (allHighlights.length > 0 || foundContent) {
-        const data = await chrome.storage.local.get(['highlights']);
-        const existingHighlights = data.highlights || [];
-        const merged = HighlightZenHighlights.mergeHighlights(
-          existingHighlights,
-          allHighlights
-        );
-        await chrome.storage.local.set({ highlights: merged.highlights });
-        sendResponse({
-          success: true,
-          count: merged.addedCount,
-          total: merged.total
-        });
-        return;
-      }
-
-      sendResponse({
-        success: false,
-        error:
-          '有効なハイライトが見つかりませんでした。Kindle Notebookのページが開かれているか確認してください。'
-      });
+      sendResponse(summary);
       return;
     }
-
-    sendResponse({ success: false, error: 'スクリプトの実行に失敗しました' });
+    const data = await chrome.storage.local.get(['highlights']);
+    const merged = HighlightZenHighlights.mergeHighlights(data.highlights || [], summary.highlights);
+    await chrome.storage.local.set({ highlights: merged.highlights });
+    sendResponse({ success: true, count: merged.addedCount, total: merged.total });
   } catch (error) {
+    try {
+      const liveTab = syncTabId == null ? null : await chrome.tabs.get(syncTabId);
+      if (liveTab && HighlightZenSyncHelpers.isAmazonSignInUrl(liveTab.url || liveTab.pendingUrl)) {
+        showLoginToUser = true;
+        await chrome.tabs.update(syncTabId, { active: true });
+        sendResponse({ success: false, needsLogin: true, error: 'Amazon sign-in required' });
+        return;
+      }
+    } catch (_) { /* use original sync error */ }
     sendResponse({ success: false, error: error.message });
   } finally {
     if (createdTabId != null && !showLoginToUser) {
@@ -207,15 +174,19 @@ async function startSync(sendResponse) {
   }
 }
 
-function waitForTabComplete(tabId) {
-  return new Promise((resolve) => {
+async function waitForTabComplete(tabId) {
+  const tab = await chrome.tabs.get(tabId);
+  if (tab.status === 'complete') return;
+  await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Kindle Notebook took too long to load')); }, 30000);
     const listener = (updatedTabId, info) => {
-      if (updatedTabId === tabId && info.status === 'complete') {
-        chrome.tabs.onUpdated.removeListener(listener);
-        resolve();
-      }
+      if (updatedTabId === tabId && info.status === 'complete') { cleanup(); resolve(); }
     };
+    function cleanup() { clearTimeout(timer); chrome.tabs.onUpdated.removeListener(listener); }
     chrome.tabs.onUpdated.addListener(listener);
+    chrome.tabs.get(tabId).then((current) => {
+      if (current.status === 'complete') { cleanup(); resolve(); }
+    }).catch((error) => { cleanup(); reject(error); });
   });
 }
 
@@ -250,10 +221,6 @@ async function scrapeKindleHighlightsV4() {
     return books;
   };
 
-  const getAnnotationCount = () =>
-    document.querySelectorAll(
-      '#kp-notebook-annotations .kp-notebook-highlight, #kp-notebook-annotations [id="highlight"]'
-    ).length;
 
   const getActiveAsin = () => {
     const el = document.querySelector('#kp-notebook-annotations-asin');
@@ -355,11 +322,13 @@ async function scrapeKindleHighlightsV4() {
     log(`${books.length}冊の本を見つけました（フレーム: ${window.location.href}）`);
     const allHighlights = [];
     const seenTexts = new Set();
+    let confirmedSwitches = 0;
+    let failedSwitches = 0;
 
     for (let i = 0; i < books.length; i++) {
       const currentBooks = getBookElements();
       const book = currentBooks[i];
-      if (!book) continue;
+      if (!book) { failedSwitches++; continue; }
 
       const titleText =
         book.querySelector('h2')?.textContent?.trim() ||
@@ -374,8 +343,6 @@ async function scrapeKindleHighlightsV4() {
         null;
 
       log(`[${i + 1}/${books.length}] "${titleText}" を取得中...`);
-
-      const prevCount = getAnnotationCount();
 
       book.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await wait(300);
@@ -395,22 +362,19 @@ async function scrapeKindleHighlightsV4() {
       }
 
       if (!switched) {
-        // Fallback: accept panel if annotation count changed after click
-        const countNow = getAnnotationCount();
-        const panelTitle = getPanelTitle();
-        if (
-          (typeof prevCount === 'number' && countNow !== prevCount) ||
-          (panelTitle && normalize(panelTitle).includes(normalize(titleText).slice(0, 12)))
-        ) {
+        // A count change alone cannot establish which book is shown.
+        if (hasBookPanelSwitched(bookAsin, titleText)) {
           switched = true;
           await wait(300);
         }
       }
 
       if (!switched) {
-        log(`  -> 警告: "${titleText}" への切替を確認できませんでした。次へ進みます。`);
+        log(`  -> 警告: "${titleText}" への切替を確認できませんでした。`);
+        failedSwitches++;
         continue;
       }
+      confirmedSwitches++;
 
       const currentBookTitle =
         getPanelTitle() || titleText;
@@ -488,10 +452,10 @@ async function scrapeKindleHighlightsV4() {
     }
 
     log(`同期完了: 合計 ${allHighlights.length} 件のハイライトを取得しました`);
-    return { highlights: allHighlights, foundBooks: true };
+    return { highlights: allHighlights, foundBooks: true, confirmedSwitches, failedSwitches };
   } catch (e) {
     log(`エラー発生: ${e.message}`);
     console.error(e);
-    return { error: e.message, foundBooks: true };
+    return { error: e.message, foundBooks: true, confirmedSwitches: 0 };
   }
 }

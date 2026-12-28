@@ -6,16 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Highlight Zen</title>
   <link rel="stylesheet" href="css/newtab.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;1,400&display=swap"
-    rel="stylesheet">
+
 </head>
 
 <body>
-  <div class="background-gradient"></div>
-  <div class="noise-overlay"></div>
 
   <main class="container">
     <header class="header">
@@ -28,6 +22,7 @@
         <span class="logo-text">Highlight Zen</span>
       </div>
       <div class="header-right">
+        <button type="button" id="theme-toggle" class="theme-toggle" data-i18n-title="themeToggle">Dark</button>
         <div class="lang-switcher">
           <button class="lang-btn active" data-lang="ja" title="日本語">JA</button>
           <button class="lang-btn" data-lang="en" title="English">EN</button>
@@ -42,10 +37,10 @@
     <section class="highlights-section">
       <div class="section-header">
         <div class="section-title-area">
-          <h2 class="section-title" id="section-title">Today's Wisdom</h2>
-          <p class="section-subtitle" id="section-subtitle"></p>
+          <h2 class="section-title" id="section-title">今日の一節</h2>
+          <p class="section-subtitle" id="section-subtitle">静かに、もう一度。</p>
         </div>
-        <button class="refresh-btn" id="refresh-btn" title="新しいハイライトを表示">
+        <button class="refresh-btn" id="refresh-btn" data-i18n-title="refresh">
           <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path
               d="M4 4V9H4.58152M19.9381 11C19.446 7.05369 16.0796 4 12 4C8.64262 4 5.76829 6.06817 4.58152 9M4.58152 9H9M20 20V15H19.4185M19.4185 15C18.2317 17.9318 15.3574 20 12 20C7.92038 20 4.55399 16.9463 4.06189 13M19.4185 15H15"
@@ -57,14 +52,20 @@
       <div class="highlights-grid" id="highlights-container">
         <!-- Highlights will be inserted here -->
       </div>
+      <div class="focus-actions" id="focus-actions">
+        <button type="button" class="btn-secondary" id="copy-current" data-i18n="copyMarkdown">Markdownをコピー</button>
+        <button type="button" class="btn-secondary" id="save-png" data-i18n="savePng">画像保存 (PNG)</button>
+        <button type="button" class="btn-secondary" id="copy-all" data-i18n="copyAllMarkdown">すべてコピー</button>
+        <button type="button" class="btn-secondary" id="download-all" data-i18n="downloadAllMarkdown">すべて .md 保存</button>
+      </div>
     </section>
 
     <footer class="footer">
-      <p class="footer-text">読書は心の旅 — 今日も素敵な一日を</p>
+      <p class="footer-text" data-i18n="footer"></p>
     </footer>
   </main>
 
-  <div class="settings-btn" id="settings-btn" title="設定">
+  <div class="settings-btn" id="settings-btn" role="button" tabindex="0" data-i18n-title="settings">
     <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <path
         d="M10.325 4.317C10.751 2.561 13.249 2.561 13.675 4.317C13.7389 4.5808 13.8642 4.82578 14.0407 5.032C14.2172 5.23822 14.4399 5.39985 14.6907 5.50375C14.9414 5.60764 15.2132 5.65085 15.4838 5.62987C15.7544 5.60889 16.0162 5.5243 16.248 5.383C17.791 4.443 19.558 6.209 18.618 7.753C18.4769 7.98466 18.3924 8.24634 18.3715 8.51677C18.3506 8.78721 18.3938 9.05877 18.4975 9.30938C18.6013 9.55999 18.7627 9.78258 18.9687 9.95905C19.1747 10.1355 19.4194 10.2609 19.683 10.325C21.439 10.751 21.439 13.249 19.683 13.675C19.4192 13.7389 19.1742 13.8642 18.968 14.0407C18.7618 14.2172 18.6001 14.4399 18.4963 14.6907C18.3924 14.9414 18.3491 15.2132 18.3701 15.4838C18.3911 15.7544 18.4757 16.0162 18.617 16.248C19.557 17.791 17.791 19.558 16.247 18.618C16.0153 18.4769 15.7537 18.3924 15.4832 18.3715C15.2128 18.3506 14.9412 18.3938 14.6906 18.4975C14.44 18.6013 14.2174 18.7627 14.0409 18.9687C13.8645 19.1747 13.7391 19.4194 13.675 19.683C13.249 21.439 10.751 21.439 10.325 19.683C10.2611 19.4192 10.1358 19.1742 9.95929 18.968C9.7828 18.7618 9.56011 18.6001 9.30935 18.4963C9.05859 18.3924 8.78683 18.3491 8.51621 18.3701C8.24559 18.3911 7.98375 18.4757 7.752 18.617C6.209 19.557 4.442 17.791 5.382 16.247C5.5231 16.0153 5.60755 15.7537 5.62848 15.4832C5.64942 15.2128 5.60624 14.9412 5.50247 14.6906C5.3987 14.44 5.23726 14.2174 5.03127 14.0409C4.82529 13.8645 4.58056 13.7391 4.317 13.675C2.561 13.249 2.561 10.751 4.317 10.325C4.5808 10.2611 4.82578 10.1358 5.032 9.95929C5.23822 9.7828 5.39985 9.56011 5.50375 9.30935C5.60764 9.05859 5.65085 8.78683 5.62987 8.51621C5.60889 8.24559 5.5243 7.98375 5.383 7.752C4.443 6.209 6.209 4.442 7.753 5.382C8.753 5.99 10.049 5.452 10.325 4.317Z"
@@ -76,7 +77,7 @@
   </div>
 
   <!-- Buy Me a Coffee Button -->
-  <a href="https://www.buymeacoffee.com/ryosuke.t" target="_blank" class="coffee-btn" title="Buy Me a Coffee">
+  <a href="https://www.buymeacoffee.com/ryosuke.t" target="_blank" class="coffee-btn" data-i18n-title="coffeeTitle">
     <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee">
   </a>
 
@@ -84,59 +85,59 @@
   <div class="modal-overlay" id="settings-modal">
     <div class="modal">
       <div class="modal-header">
-        <h3>ハイライト管理</h3>
-        <button class="modal-close" id="modal-close">&times;</button>
+        <h3 data-i18n="modalTitle">ハイライト管理</h3>
+        <button class="modal-close" id="modal-close" data-i18n-title="close">&times;</button>
       </div>
       <div class="modal-body">
         <div class="tab-container">
-          <button class="tab-btn active" data-tab="add">追加</button>
-          <button class="tab-btn" data-tab="sync">Amazon同期</button>
-          <button class="tab-btn" data-tab="import">インポート</button>
-          <button class="tab-btn" data-tab="manage">管理</button>
+          <button class="tab-btn active" data-tab="add" data-i18n="tabAdd">追加</button>
+          <button class="tab-btn" data-tab="sync" data-i18n="tabSync">Amazon同期</button>
+          <button class="tab-btn" data-tab="import" data-i18n="tabImport">インポート</button>
+          <button class="tab-btn" data-tab="manage" data-i18n="tabManage">管理</button>
         </div>
 
         <div class="tab-content active" id="tab-add">
           <form id="add-highlight-form">
             <div class="form-group">
-              <label for="highlight-text">ハイライト文 *</label>
-              <textarea id="highlight-text" rows="4" placeholder="心に残った一節を入力..." required></textarea>
+              <label for="highlight-text" data-i18n="highlightTextRequired">ハイライト文 *</label>
+              <textarea id="highlight-text" rows="4" data-i18n-placeholder="highlightTextPlaceholder" placeholder="心に残った一節を入力..." required></textarea>
             </div>
             <div class="form-group">
-              <label for="book-title">書籍タイトル *</label>
-              <input type="text" id="book-title" placeholder="書籍名を入力..." required>
+              <label for="book-title" data-i18n="bookTitleRequired">書籍タイトル *</label>
+              <input type="text" id="book-title" data-i18n-placeholder="bookTitlePlaceholder" placeholder="書籍名を入力..." required>
             </div>
             <div class="form-group">
-              <label for="author-name">著者名</label>
-              <input type="text" id="author-name" placeholder="著者名を入力...">
+              <label for="author-name" data-i18n="authorName">著者名</label>
+              <input type="text" id="author-name" data-i18n-placeholder="authorNamePlaceholder" placeholder="著者名を入力...">
             </div>
 
             <!-- Extended metadata fields -->
             <div class="form-row">
               <div class="form-group">
-                <label for="highlight-page">ページ番号</label>
-                <input type="text" id="highlight-page" placeholder="例: 42">
+                <label for="highlight-page" data-i18n="pageNumber">ページ番号</label>
+                <input type="text" id="highlight-page" data-i18n-placeholder="pagePlaceholder" placeholder="例: 42">
               </div>
               <div class="form-group">
-                <label for="highlight-location">位置No.</label>
-                <input type="text" id="highlight-location" placeholder="例: 523-525">
+                <label for="highlight-location" data-i18n="locationNumber">位置No.</label>
+                <input type="text" id="highlight-location" data-i18n-placeholder="locationPlaceholder" placeholder="例: 523-525">
               </div>
             </div>
 
             <div class="form-group">
-              <label for="highlight-category">カテゴリ</label>
+              <label for="highlight-category" data-i18n="category">カテゴリ</label>
               <select id="highlight-category">
                 <!-- Options will be populated by JavaScript -->
               </select>
             </div>
 
-            <button type="submit" class="btn-primary">追加する</button>
+            <button type="submit" class="btn-primary" data-i18n="addHighlight">追加する</button>
           </form>
         </div>
 
         <div class="tab-content" id="tab-sync">
           <div class="import-section">
-            <h4>Amazonアカウントと同期</h4>
-            <p class="import-desc">Amazon Kindle Cloud Readerからハイライトを自動的に取得します。Amazonにログインしている必要があります。</p>
+            <h4 data-i18n="syncTitle">Amazonアカウントと同期</h4>
+            <p class="import-desc" data-i18n="syncDescription"></p>
             <div class="sync-container"
               style="text-align: center; padding: 2rem; border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface);">
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"
@@ -145,8 +146,8 @@
                   d="M4 4V9H4.58152M19.9381 11C19.446 7.05369 16.0796 4 12 4C8.64262 4 5.76829 6.06817 4.58152 9M4.58152 9H9M20 20V15H19.4185M19.4185 15C18.2317 17.9318 15.3574 20 12 20C7.92038 20 4.55399 16.9463 4.06189 13M19.4185 15H15"
                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <p style="margin-bottom: 1.5rem; color: var(--color-text-secondary);">ライブラリ内のすべての書籍からハイライトを取得します</p>
-              <button id="amazon-sync-btn" class="btn-primary">今すぐ同期する</button>
+              <p style="margin-bottom: 1.5rem; color: var(--color-text-secondary);" data-i18n="syncAllBooks"></p>
+              <button id="amazon-sync-btn" class="btn-primary" data-i18n="syncButton">今すぐ同期する</button>
               <div id="sync-status" style="margin-top: 1rem; font-size: 0.875rem; display: none;"></div>
             </div>
           </div>
@@ -154,18 +155,18 @@
 
         <div class="tab-content" id="tab-import">
           <div class="import-section">
-            <h4>My Clippings.txt をインポート</h4>
-            <p class="import-desc">Kindleの「My Clippings.txt」ファイルをドラッグ＆ドロップまたは選択してください。ページ番号、位置情報、日付が自動的に抽出されます。</p>
+            <h4 data-i18n="importTitle"></h4>
+            <p class="import-desc" data-i18n="importDescription"></p>
             <div class="drop-zone" id="drop-zone">
               <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                 <path
                   d="M7 10V9C7 6.23858 9.23858 4 12 4C14.7614 4 17 6.23858 17 9V10C19.2091 10 21 11.7909 21 14C21 15.4806 20.1956 16.8084 19 17.5M7 10C4.79086 10 3 11.7909 3 14C3 15.4806 3.8044 16.8084 5 17.5M7 10C7.43285 10 7.84965 10.0688 8.24006 10.1959M12 12V21M12 12L15 15M12 12L9 15"
                   stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
-              <p>ファイルをドロップ</p>
-              <span>または</span>
+              <p data-i18n="importDrop"></p>
+              <span data-i18n="importOr"></span>
               <input type="file" id="file-input" accept=".txt" hidden>
-              <button type="button" class="btn-secondary" id="select-file-btn">ファイルを選択</button>
+              <button type="button" class="btn-secondary" id="select-file-btn" data-i18n="selectFile">ファイルを選択</button>
             </div>
             <div class="import-result" id="import-result"></div>
           </div>
@@ -175,7 +176,7 @@
           <div class="manage-section">
             <div class="manage-header">
               <span id="highlight-count">0件のハイライト</span>
-              <button class="btn-danger" id="clear-all-btn">すべて削除</button>
+              <button class="btn-danger" id="clear-all-btn" data-i18n="clearAll">すべて削除</button>
             </div>
             <div class="highlights-list" id="highlights-list">
               <!-- Highlights will be listed here -->
@@ -189,6 +190,9 @@
   <script src="js/lib/samples.js"></script>
   <script src="js/lib/highlights.js"></script>
   <script src="js/lib/clippings.js"></script>
+  <script src="js/lib/resurfacing.js"></script>
+  <script src="js/lib/markdown.js"></script>
+  <script src="js/lib/quote-card.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/newtab.js"></script>
 </body>

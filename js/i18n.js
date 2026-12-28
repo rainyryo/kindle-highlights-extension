@@ -73,7 +73,7 @@ const LOCALES = {
 
         // インポート
         importTitle: 'My Clippings.txtからインポート',
-        importDescription: 'Kindleの「My Clippings.txt」ファイルをドラッグ＆ドロップ',
+        importDescription: 'Kindleの「My Clippings.txt」ファイルをドラッグ＆ドロップまたは選択してください。ページ番号、位置情報、日付を読み込みます',
         importOr: 'または',
         selectFile: 'ファイルを選択',
         importSuccess: '件のハイライトをインポートしました',
@@ -85,6 +85,18 @@ const LOCALES = {
         emptySync: 'Amazonと同期',
         emptyImport: 'My Clippings.txtを読み込む',
 
+        metaPage: 'ページ', metaLocation: '位置', focusTitle: '今日の一節', focusSubtitle: '静かに、もう一度。', themeToggle: '表示テーマを切り替え', themeDark: 'ダーク', themeLight: 'ライト',
+        copyMarkdown: 'Markdownをコピー', savePng: '画像保存 (PNG)', copyAllMarkdown: 'すべてコピー', downloadAllMarkdown: 'すべて .md 保存',
+        copied: 'コピーしました', copyFailed: 'コピーできませんでした', close: '閉じる', readMore: 'もっと読む', coffeeTitle: '開発者を応援',
+        tabImport: 'インポート', highlightTextRequired: 'ハイライト文 *', bookTitleRequired: '書籍タイトル *', pagePlaceholder: '例: 42', locationPlaceholder: '例: 523-525',
+        syncAllBooks: 'ライブラリ内のすべての書籍からハイライトを取得します', syncProgress: 'Amazonから取得しています。しばらくお待ちください...',
+        syncNoNew: '同期完了：新しいハイライトはありません（合計 {total} 件）', syncDone: '同期完了：{count} 件追加（合計 {total} 件）',
+        syncLogin: 'Amazonへのログインが必要です。開いたAmazonタブでログインし、もう一度同期してください。', unknownError: '不明なエラー',
+        importDrop: 'ファイルをドロップ', importNone: 'インポートできるハイライトがありません（ブックマークは除外）',
+        importToast: '{count} 件インポートしました', importDetails: '{added} 件追加・重複 {skipped} 件スキップ・合計 {total} 件',
+        countLabel: '{count} 件のハイライト', unknownAuthor: '著者不明', deleteConfirm: 'このハイライトを削除しますか？', highlightAdded: 'ハイライトを追加しました',
+        emptySectionTitle: 'はじめてのハイライト', emptySectionSubtitle: 'Kindleのハイライトを読み込んで始めましょう',
+        popupSaved: '保存されたハイライト', popupNewTab: '新しいタブを開く', popupPrev: '前へ', popupNext: '次へ', popupRandom: 'ランダム', popupSync: 'Amazon同期', popupEmpty: 'ハイライトがありません',
         // カテゴリ
         categories: {
             '': '未分類',
@@ -176,7 +188,7 @@ const LOCALES = {
 
         // Import
         importTitle: 'Import from My Clippings.txt',
-        importDescription: 'Drag & drop your Kindle "My Clippings.txt" file',
+        importDescription: 'Drag and drop or select your Kindle "My Clippings.txt" file. Page, location and date are imported.',
         importOr: 'or',
         selectFile: 'Select File',
         importSuccess: 'highlights imported',
@@ -188,6 +200,18 @@ const LOCALES = {
         emptySync: 'Sync with Amazon',
         emptyImport: 'Import My Clippings.txt',
 
+        metaPage: 'Page', metaLocation: 'Loc.', focusTitle: 'A passage for today', focusSubtitle: 'Read it again, slowly.', themeToggle: 'Switch display theme', themeDark: 'Dark', themeLight: 'Light',
+        copyMarkdown: 'Copy Markdown', savePng: 'Save image (PNG)', copyAllMarkdown: 'Copy all', downloadAllMarkdown: 'Download all .md',
+        copied: 'Copied', copyFailed: 'Could not copy', close: 'Close', readMore: 'Read more', coffeeTitle: 'Support the developer',
+        tabImport: 'Import', highlightTextRequired: 'Highlight text *', bookTitleRequired: 'Book title *', pagePlaceholder: 'e.g. 42', locationPlaceholder: 'e.g. 523-525',
+        syncAllBooks: 'Fetch highlights from every book in your library', syncProgress: 'Fetching from Amazon. Please wait...',
+        syncNoNew: 'Sync complete: no new highlights ({total} total)', syncDone: 'Sync complete: {count} added ({total} total)',
+        syncLogin: 'Please sign in in the Amazon tab that opened, then sync again.', unknownError: 'Unknown error',
+        importDrop: 'Drop a file here', importNone: 'No importable highlights found (bookmarks excluded)',
+        importToast: 'Imported {count} highlights', importDetails: '{added} added · {skipped} duplicates skipped · {total} total',
+        countLabel: '{count} highlights', unknownAuthor: 'Unknown author', deleteConfirm: 'Delete this highlight?', highlightAdded: 'Highlight added',
+        emptySectionTitle: 'Your first highlight', emptySectionSubtitle: 'Import Kindle highlights to begin',
+        popupSaved: 'Saved highlights', popupNewTab: 'Open new tab', popupPrev: 'Previous', popupNext: 'Next', popupRandom: 'Random', popupSync: 'Sync Amazon', popupEmpty: 'No highlights yet',
         // Categories
         categories: {
             '': 'Uncategorized',

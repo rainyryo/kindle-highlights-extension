@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Highlight Zen",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Kindleのハイライトを新規タブで美しく表示します。Amazonアカウントとの自動同期機能付き。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"

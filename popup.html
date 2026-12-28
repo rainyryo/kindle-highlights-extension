@@ -5,169 +5,33 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Highlight Zen</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-    
-    body {
-      width: 320px;
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: linear-gradient(180deg, #0f0f1a 0%, #1a1a2e 100%);
-      color: #f5f5f7;
-    }
-    
-    .popup-container {
-      padding: 20px;
-    }
-    
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-    }
-    
-    .logo-icon {
-      width: 28px;
-      height: 28px;
-      color: #e8c547;
-    }
-    
-    .logo-text {
-      font-size: 1.125rem;
-      font-weight: 500;
-      background: linear-gradient(135deg, #f5f5f7 0%, #e8c547 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-    
-    .stats {
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
-    }
-    
-    .stat-number {
-      font-size: 2rem;
-      font-weight: 300;
-      color: #e8c547;
-      line-height: 1.2;
-    }
-    
-    .stat-label {
-      font-size: 0.8125rem;
-      color: rgba(255, 255, 255, 0.6);
-    }
-    
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    
-    .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 12px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-    
-    .btn-primary {
-      background: linear-gradient(135deg, #e8c547 0%, #d4a843 100%);
-      color: #1a1a2e;
-    }
-    
-    .btn-primary:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(232, 197, 71, 0.3);
-    }
-    
-    .btn-secondary {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: rgba(255, 255, 255, 0.8);
-    }
-    
-    .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.08);
-      border-color: rgba(255, 255, 255, 0.15);
-    }
-    
-    .btn svg {
-      width: 16px;
-      height: 16px;
-    }
-    
-    .footer {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      text-align: center;
-    }
-    
-    .footer p {
-      font-size: 0.75rem;
-      color: rgba(255, 255, 255, 0.4);
-    }
-    
-    .shortcut {
-      display: inline-block;
-      background: rgba(255, 255, 255, 0.1);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 0.6875rem;
-    }
+    :root { --paper:#F7F5F0; --surface:#FFFEFB; --ink:#1E1D1B; --muted:#4C4943; --border:#CCC7BC; --accent:#60513C; }
+    :root[data-theme="dark"] { --paper:#141413; --surface:#22221F; --ink:#ECEAE4; --muted:#C8C5BD; --border:#49473F; --accent:#D6C4A2; }
+    * { box-sizing:border-box; } body { width:380px; margin:0; background:var(--paper); color:var(--ink); font:14px/1.5 system-ui,sans-serif; }
+    main { padding:20px; } header { display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid var(--border); padding-bottom:12px; }
+    h1 { font:600 18px 'Shippori Mincho','Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif; margin:0; }
+    button { cursor:pointer; border:1px solid var(--border); border-radius:5px; background:var(--surface); color:var(--ink); padding:8px; font:inherit; }
+    button:hover { border-color:var(--accent); } button:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+    .header-actions { display:flex; gap:5px; } .header-actions button { padding:4px 7px; } .active { border-color:var(--accent); }
+    .stats { color:var(--muted); margin:12px 0; } .quote { min-height:185px; background:var(--surface); border:1px solid var(--border); padding:18px; }
+    #quote-text { font:18px/1.85 'Shippori Mincho','Noto Serif JP','Hiragino Mincho ProN','Yu Mincho',serif; white-space:pre-wrap; overflow-wrap:anywhere; max-height:240px; overflow:auto; margin:0 0 16px; }
+    #book-name { font-weight:600; margin:0; } #book-author { color:var(--muted); margin:2px 0 0; }
+    .actions { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:10px; }
+    .actions.wide { grid-template-columns:repeat(2,1fr); } #status { min-height:20px; color:var(--muted); margin:10px 0 0; }
+    @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation:none !important; transition:none !important; } }
   </style>
 </head>
-<body>
-  <div class="popup-container">
-    <header class="header">
-      <svg class="logo-icon" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M12 6.25278V19.2528M12 6.25278C10.8321 5.47686 9.24649 5 7.5 5C5.75351 5 4.16789 5.47686 3 6.25278V19.2528C4.16789 18.4769 5.75351 18 7.5 18C9.24649 18 10.8321 18.4769 12 19.2528M12 6.25278C13.1679 5.47686 14.7535 5 16.5 5C18.2465 5 19.8321 5.47686 21 6.25278V19.2528C19.8321 18.4769 18.2465 18 16.5 18C14.7535 18 13.1679 18.4769 12 19.2528" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span class="logo-text">Highlight Zen</span>
-    </header>
-    
-    <div class="stats">
-      <div class="stat-number" id="highlight-count">0</div>
-      <div class="stat-label">保存されたハイライト</div>
-    </div>
-    
-    <div class="actions">
-      <button class="btn btn-primary" id="open-newtab">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M12 5V19M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        新しいタブを開く
-      </button>
-      <button class="btn btn-secondary" id="refresh-highlights">
-        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M4 4V9H4.58152M19.9381 11C19.446 7.05369 16.0796 4 12 4C8.64262 4 5.76829 6.06817 4.58152 9M4.58152 9H9M20 20V15H19.4185M19.4185 15C18.2317 17.9318 15.3574 20 12 20C7.92038 20 4.55399 16.9463 4.06189 13M19.4185 15H15" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        ハイライトを更新
-      </button>
-    </div>
-    
-    <footer class="footer">
-      <p>ショートカット: <span class="shortcut">R</span> で更新</p>
-    </footer>
-  </div>
-  
-  <script src="js/popup.js"></script>
-</body>
-</html>
+<body><main>
+  <header><h1>Highlight Zen</h1><div class="header-actions">
+    <button class="lang-btn active" data-lang="ja" title="日本語">JA</button><button class="lang-btn" data-lang="en" title="English">EN</button>
+    <button id="theme-toggle" data-i18n-title="themeToggle">Dark</button>
+  </div></header>
+  <p class="stats"><span id="highlight-count">0</span> <span data-i18n="popupSaved">保存されたハイライト</span></p>
+  <section class="quote" aria-live="polite"><p id="quote-text"></p><p id="book-name"></p><p id="book-author"></p></section>
+  <div class="actions"><button id="prev" data-i18n="popupPrev">前へ</button><button id="random" data-i18n="popupRandom">ランダム</button><button id="next" data-i18n="popupNext">次へ</button></div>
+  <div class="actions wide"><button id="copy-current" data-i18n="copyMarkdown">Markdownをコピー</button><button id="save-png" data-i18n="savePng">画像保存 (PNG)</button></div>
+  <div class="actions wide"><button id="sync" data-i18n="popupSync">Amazon同期</button><button id="open-newtab" data-i18n="popupNewTab">新しいタブを開く</button></div>
+  <p id="status" role="status"></p>
+</main>
+<script src="js/lib/resurfacing.js"></script><script src="js/lib/markdown.js"></script><script src="js/lib/quote-card.js"></script><script src="js/i18n.js"></script><script src="js/popup.js"></script>
+</body></html>
