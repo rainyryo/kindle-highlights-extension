@@ -1,32 +1,35 @@
 {
   "manifest_version": 3,
-  "name": "Kindle Highlights - Memory Recall",
-  "version": "1.0.0",
-  "description": "新規タブを開くたびに、Kindleのハイライトと書影をランダムに表示して、読書の記憶定着を支援します。",
-  "permissions": [
-    "storage",
-    "tabs"
-  ],
-  "host_permissions": [
-    "https://read.amazon.co.jp/*",
-    "https://www.amazon.co.jp/*",
-    "https://images-na.ssl-images-amazon.com/*",
-    "https://m.media-amazon.com/*"
-  ],
+  "name": "Highlight Zen",
+  "version": "2.2.0",
+  "description": "Kindleのハイライトを新規タブで美しく表示します。Amazonアカウントとの自動同期機能付き。",
   "chrome_url_overrides": {
     "newtab": "newtab.html"
   },
+  "permissions": [
+    "storage",
+    "tabs",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "https://read.amazon.co.jp/*",
+    "https://www.googleapis.com/*"
+  ],
   "background": {
-    "service_worker": "background-advanced.js"
+    "service_worker": "js/background.js"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
   },
   "action": {
     "default_popup": "popup.html",
-    "default_title": "Kindle Highlights Manager"
-  },
-  "icons": {
-    "16": "images/icon-16.png",
-    "48": "images/icon-48.png",
-    "128": "images/icon-128.png"
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
   }
 }
-
