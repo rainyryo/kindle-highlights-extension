@@ -14,6 +14,24 @@
   const MAX_LIBRARY_SCROLL_ROUNDS = 80;
   const STABLE_ROUNDS_REQUIRED = 3;
 
+  function isAmazonSignInUrl(value) {
+    try {
+      const url = new URL(value);
+      return /^https?:$/.test(url.protocol) && /(^|\.)amazon\.(?:[a-z]{2,3}|(?:co|com)\.[a-z]{2,3})$/i.test(url.hostname) && /^\/ap\/signin(?:\/|$)/i.test(url.pathname);
+    } catch (_) { return false; }
+  }
+
+  function summarizeScrapeResults(results) {
+    const frames = (results || []).map((entry) => entry && entry.result).filter(Boolean);
+    const error = frames.find((frame) => frame.error || frame.needsLogin || frame.failedSwitches > 0);
+    if (error) return { success: false, needsLogin: !!error.needsLogin, error: error.error || 'Could not confirm every book switch' };
+    const content = frames.filter((frame) => frame.foundBooks);
+    if (!content.length || content.some((frame) => !(frame.confirmedSwitches > 0))) {
+      return { success: false, error: 'Could not confirm book switches in Kindle Notebook' };
+    }
+    return { success: true, highlights: content.flatMap((frame) => frame.highlights || []) };
+  }
+
   function hoursSince(isoTimestamp, now) {
     if (!isoTimestamp) return Infinity;
     const last = new Date(isoTimestamp);
@@ -97,6 +115,8 @@
 
   return {
     DEFAULT_MIN_HOURS,
+    isAmazonSignInUrl,
+    summarizeScrapeResults,
     MAX_LIBRARY_SCROLL_ROUNDS,
     STABLE_ROUNDS_REQUIRED,
     hoursSince,

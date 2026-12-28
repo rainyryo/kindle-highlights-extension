@@ -2,6 +2,14 @@
 
 新規タブを開くたびに、読書で心に残ったハイライトを美しく表示するChrome拡張機能です。
 
+## v2.3.0
+
+- Matte paper focus view with persisted light/dark theme and complete Japanese/English UI labels.
+- Per-highlight resurfacing favors passages not seen recently, with a gentle favorite boost.
+- Copy the current highlight as Markdown, save a local 2x PNG quote card, or copy/download all highlights as book-grouped Markdown for Obsidian and Notion.
+- Browse, export, and trigger Amazon sync from the popup.
+- Amazon sign-in redirects and incomplete book switches now fail sync without advancing the last successful sync time. Duplicate entries within a My Clippings file are skipped and shown in import results.
+
 ## v2.2.0 の改善
 
 - サンプルハイライトをストレージへ書き込まない（既存のデモデータは一回限りで自動削除）
@@ -14,11 +22,11 @@
 
 | 機能 | 説明 |
 |------|------|
-| **ランダム表示** | 保存されたハイライトからランダムに3つを表示 |
+| **Focus view** | Shows one resurfaced highlight at a time |
 | **書籍カバー表示** | Google Books APIを使用して書籍のカバー画像を自動取得・表示 |
 | **拡張メタデータ** | ページ番号、位置No.、ハイライト日時、カテゴリを管理 |
-| **美しいUI** | ダークテーマベースの洗練されたデザイン |
-| **時計表示** | 現在時刻と日本語での日付を表示 |
+| **Theme** | Persisted light/dark paper palette and Japanese/English UI |
+| **Clock** | Localized time and date |
 | **ハイライト管理** | 手動追加、Kindle「My Clippings.txt」インポート、個別/一括削除 |
 | **キーボードショートカット** | `R`キーで新しいハイライトを表示 |
 
@@ -51,10 +59,10 @@ Google Books APIを使用して、書籍タイトルと著者名から自動的�
 
 ## デザインの特徴
 
-- **グラデーション背景**: 深いネイビーブルーをベースに、ゴールド・ブルー・パープルのアクセント
-- **カード型レイアウト**: 3つのハイライトを美しいカードで表示、書籍カバー付き
-- **タイポグラフィ**: Playfair Display（英語）とNoto Serif JP（日本語）のセリフ体フォント
-- **アニメーション**: フェードイン、ホバー効果、回転するリフレッシュボタン
+- **Background**: Matte paper in light mode and deep ink in dark mode
+- **Layout**: One reading-focused passage with its book cover
+- **Typography**: Local Japanese serif fallbacks
+- **Motion**: Restrained interaction effects with reduced-motion support
 - **メタデータバッジ**: ページ番号、位置、日付、カテゴリをコンパクトに表示
 
 ## インストール方法
@@ -116,8 +124,8 @@ npm test
 - **Chrome Storage API**: ハイライトとカバーキャッシュの永続化
 - **Google Books API**: 書籍カバー画像の取得
 - **CSS Grid/Flexbox**: レスポンシブレイアウト
-- **CSS Animations**: スムーズなトランジション効果
-- **Web Fonts**: Google Fonts（Playfair Display, Noto Serif JP）
+- **CSS**: Responsive layout with reduced-motion support
+- **Fonts**: Local Japanese serif fallbacks; no remote font request
 
 ## ライセンス
 
